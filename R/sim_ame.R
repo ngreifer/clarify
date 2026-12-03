@@ -8,13 +8,16 @@
 #' @param by a one-sided formula or character vector containing the names of
 #'   variables for which to stratify the estimates. Each quantity will be
 #'   computed within each level of the complete cross of the variables specified
-#'   in `by`.
+#'   in `by`. The subgroups are ordered by the first variable in `by`, then by
+#'   the second, and so on, using the order of the levels of each variable
+#'   (e.g., the order of a factor's levels or of a numeric variable's values).
+#'   The variables cannot contain missing values.
 #' @param contrast a string containing the name of a contrast between the
 #'   average marginal means when the variable named in `var` is categorical and
 #'   takes on two values. Allowed options include `"diff"` for the difference in
-#'   means (also `"rd"`), `"rr"` for the risk ratio (also `"irr"`), `"log(rr):`
+#'   means (also `"rd"`), `"rr"` for the risk ratio (also `"irr"`), `"log(rr)"`
 #'   for the log risk ratio (also `"log(irr)"`), `"sr"` for the survival ratio,
-#'   `"log(sr):` for the log survival ratio, `"srr"` for the switch relative
+#'   `"log(sr)"` for the log survival ratio, `"srr"` for the switch relative
 #'   risk (also `"grrr"`), `"or"` for the odds ratio, `"log(or)"` for the log
 #'   odds ratio, and `"nnt"` for the number needed to treat. These options are
 #'   not case sensitive, but the parentheses must be included if present.
@@ -88,6 +91,14 @@
 #' `E[Y({v})|{b}]` and the average marginal effect `E[dY/d({x})|{b}]` where
 #' `{b}` is a comma-separated list of of values of the `by` variables at which
 #' the quantity is computed. See examples.
+#'
+#' When `by` is specified, the attribute `"by_grid"` contains a data frame
+#' with a row for each subgroup and a column for each variable in `by`, with
+#' each variable keeping its original type (e.g., factor levels are retained),
+#' and the attribute `"by_id"` contains, for each estimate, the row of
+#' `"by_grid"` corresponding to the subgroup in which it was computed. These
+#' allow the subgroups to be identified without parsing the names of the
+#' estimates.
 #'
 #' @seealso
 #' * [sim_apply()], which provides a general interface to computing any quantities for simulation-based inference.
@@ -267,6 +278,12 @@ sim_ame <- function(sim,
   sim$fit <- .attach_pred_data_to_fit(sim$fit, by = by, index.sub = index.sub,
                                       is_fitlist = is_misim)
 
+  if (is_not_null(by)) {
+    by_grid <- .get_by_grid_from_fit(sim$fit)
+    by_levels <- .by_labels(by_grid)
+    n_by <- length(by_levels)
+  }
+
   #Test to make sure compatible
   if (is_misim) {
     test_dat <- .get_pred_data_from_fit(sim$fit[[1L]])
@@ -311,7 +328,7 @@ sim_ame <- function(sim,
     else if (nrow(vars_grid) == 2L) {
       if (is_not_null(contrast)) {
         contrast <- arg::match_arg(contrast, c("diff", "rd", "irr", "rr", "sr", "srr", "grrr", "log(irr)",
-                                               "log(rr)", "or", "log(or)", "nnt"))
+                                               "log(rr)", "log(sr)", "or", "log(or)", "nnt"))
       }
     }
     else if (is_not_null(contrast)) {
@@ -389,7 +406,7 @@ sim_ame <- function(sim,
           (i - 1) * m + seq_len(m)
         })
 
-        unlist(lapply(levels(by_var), function(b) {
+        unlist(lapply(seq_len(n_by), function(b) {
           in_b <- which(by_var == b)
           vapply(in_v, function(in_v_i) {
             mean(p[in_v_i][in_b])
@@ -398,8 +415,6 @@ sim_ame <- function(sim,
       }
 
       out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)
-
-      by_levels <- levels(.get_by_from_fit(sim$fit))
 
       for (i in seq_along(by_levels)) {
         if (is_not_null(contrast)) {
@@ -434,7 +449,8 @@ sim_ame <- function(sim,
         }))]
       }
 
-      attr(out, "by") <- .attr(sim$fit, "by_name")
+      out <- .attach_by_to_est(out, by_grid,
+                               n_per_by = nrow(vars_grid) + is_not_null(contrast))
     }
   }
   else {
@@ -474,7 +490,7 @@ sim_ame <- function(sim,
 
         out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)
 
-        names(out) <- sprintf("E[dY/d(%s)]", var)
+        names(out) <- sprintf("E[dY/d(%s)]", vars[cv])
       }
       else {
         FUN <- function(fit) {
@@ -531,7 +547,7 @@ sim_ame <- function(sim,
           p <- clarify_predict(fit, newdata = dat, group = outcome, type = type, ...) |>
             .get_p()
 
-          vapply(levels(by_var), function(b) {
+          vapply(seq_len(n_by), function(b) {
             in_b <- which(by_var == b)
 
             m0 <- mean(p[ind][in_b])
@@ -544,9 +560,7 @@ sim_ame <- function(sim,
 
         out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)
 
-        by_levels <- levels(.get_by_from_fit(sim$fit))
-
-        names(out) <- sprintf("E[dY/d(%s)|%s]", var, by_levels)
+        names(out) <- sprintf("E[dY/d(%s)|%s]", vars[cv], by_levels)
 
       }
       else {
@@ -576,7 +590,7 @@ sim_ame <- function(sim,
           p <- clarify_predict(fit, newdata = dat, group = outcome, type = type, ...) |>
             .get_p()
 
-          unlist(lapply(levels(by_var), function(b) {
+          unlist(lapply(seq_len(n_by), function(b) {
             in_b <- which(by_var == b)
             vapply(in_v, function(in_v_i) {
               m0 <- mean(p[ind2][in_v_i][in_b])
@@ -588,8 +602,6 @@ sim_ame <- function(sim,
 
         out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)
 
-        by_levels <- levels(.get_by_from_fit(sim$fit))
-
         for (i in seq_along(by_levels)) {
           names(out)[(i - 1L) * nrow(vars_grid) + seq_len(nrow(vars_grid))] <- apply(as.matrix(vars_grid), 1L, function(g) {
             sprintf("E[dY(%s)/d(%s)|%s]", paste(g, collapse = ","), vars[cv], by_levels[i])
@@ -597,7 +609,8 @@ sim_ame <- function(sim,
         }
       }
 
-      attr(out, "by") <- .attr(sim$fit, "by_name")
+      out <- .attach_by_to_est(out, by_grid,
+                               n_per_by = max(nrow(vars_grid), 1L))
     }
   }
 
@@ -694,6 +707,7 @@ print.clarify_ame <- function(x, digits = 4L, max.ests = 6L, ...) {
          "diff" = "Diff",
          "log(irr)" = "log(IRR)",
          "log(rr)" = "log(RR)",
+         "log(sr)" = "log(SR)",
          "log(or)" = "log(OR)",
          toupper(x))
 }
@@ -701,6 +715,15 @@ print.clarify_ame <- function(x, digits = 4L, max.ests = 6L, ...) {
 .attach_pred_data_to_fit <- function(fit, by = NULL, index.sub = NULL, is_fitlist = FALSE) {
   if (is_fitlist) {
     fit <- lapply(fit, .attach_pred_data_to_fit, by = by, index.sub = index.sub)
+
+    if (is_not_null(by)) {
+      by_grids <- lapply(fit, .attr, "by_grid")
+
+      if (!all_apply(by_grids[-1L], identical, by_grids[[1L]])) {
+        arg::err("the subgroups defined by {.arg by} must be the same in every imputed dataset")
+      }
+    }
+
     attr(fit, "is_fitlist") <- TRUE
     return(fit)
   }
@@ -729,12 +752,60 @@ print.clarify_ame <- function(x, digits = 4L, max.ests = 6L, ...) {
   attr(fit, "weights") <- weights
 
   if (is_not_null(by)) {
-    by_mf <- update(by, NULL ~ .) |> model.frame(data = data)
-    attr(fit, "by_var") <- factor(do.call("paste", c(as.list(by_mf), sep = ",")))
+    by_mf <- update(by, NULL ~ .) |>
+      model.frame(data = data, na.action = na.pass)
+
+    if (anyNA(by_mf)) {
+      arg::err("the variables named in {.arg by} cannot contain missing values")
+    }
+
+    by_subgroups <- .make_by_subgroups(by_mf)
+
+    attr(fit, "by_id") <- by_subgroups$id
+    attr(fit, "by_grid") <- by_subgroups$grid
     attr(fit, "by_name") <- names(by_mf)
   }
 
   fit
+}
+
+# Unique combinations of the `by` variables, ordered by the first variable,
+# then the second, etc., using each variable's own order (factor levels,
+# numeric order), plus the index of each unit's subgroup in that grid
+.make_by_subgroups <- function(by_mf) {
+  by_mf <- lapply(by_mf, function(v) {
+    class(v) <- setdiff(oldClass(v), "AsIs")
+    v
+  })
+
+  codes <- lapply(by_mf, function(v) match(v, unique(v)))
+  key <- do.call("paste", c(unname(codes), list(sep = ",")))
+
+  ord <- do.call("order", unname(by_mf))
+  first <- ord[!duplicated(key[ord])]
+
+  grid <- lapply(by_mf, function(v) v[first]) |>
+    as.data.frame(optional = TRUE, stringsAsFactors = FALSE)
+
+  list(grid = grid,
+       id = match(key, key[first]))
+}
+
+# Labels of the subgroups as used in the names of the estimates
+.by_labels <- function(by_grid) {
+  by_grid |>
+    lapply(as.character) |>
+    unname() |>
+    c(list(sep = ",")) |>
+    do.call(what = "paste")
+}
+
+.attach_by_to_est <- function(out, by_grid, n_per_by) {
+  attr(out, "by") <- names(by_grid)
+  attr(out, "by_grid") <- by_grid
+  attr(out, "by_id") <- rep(seq_len(nrow(by_grid)), each = n_per_by)
+
+  out
 }
 
 .get_pred_data_from_fit <- function(fit) {
@@ -742,10 +813,14 @@ print.clarify_ame <- function(x, digits = 4L, max.ests = 6L, ...) {
 }
 
 .get_by_from_fit <- function(fit) {
+  .attr(fit, "by_id")
+}
+
+.get_by_grid_from_fit <- function(fit) {
   if (isTRUE(.attr(fit, "is_fitlist"))) {
-    unlist(lapply(fit, .get_by_from_fit))
+    .attr(fit[[1L]], "by_grid")
   }
   else {
-    .attr(fit, "by_var")
+    .attr(fit, "by_grid")
   }
 }

@@ -149,7 +149,7 @@ cbind.clarify_est <- function(..., deparse.level = 1) {
       arg::err("all supplied objects must be {.cls clarify_est} objects or the output of calls to {.fun sim_apply} or its wrappers")
     }
 
-    hashes[[i]] <- .attr(obj[[i]], "sim_hash")
+    hashes[i] <- list(.attr(obj[[i]], "sim_hash"))
 
     if (is_null(hashes[[i]]) || !rlang::is_string(hashes[[i]])) {
       arg::err("all supplied objects must be unmodified {.cls clarify_est} objects")

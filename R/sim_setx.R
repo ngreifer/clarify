@@ -275,8 +275,15 @@ process_x <- function(x, dat, arg_name) {
   check_classes(dat, x)
 
   if (!is.data.frame(x)) {
-    x <- do.call("expand.grid", c(x, list(KEEP.OUT.ATTRS = FALSE,
-                                          stringsAsFactors = FALSE)))
+    x <- x[lengths(x) > 0L]
+
+    x <- {
+      if (is_null(x))
+        data.frame(row.names = 1L)
+      else
+        do.call("expand.grid", c(x, list(KEEP.OUT.ATTRS = FALSE,
+                                         stringsAsFactors = FALSE)))
+    }
   }
 
   if (is_not_null(auto_preds)) {
@@ -286,7 +293,7 @@ process_x <- function(x, dat, arg_name) {
         else mean(p, na.rm = TRUE)
       }
       else if (is.ordered(p)) {
-        median(p, na.rm = TRUE)
+        quantile(p, probs = .5, type = 1L, na.rm = TRUE, names = FALSE)
       }
       else {
         Mode(p)

@@ -5,7 +5,7 @@
 #' @inheritParams sim_apply
 #' @param var the name of a variable for which the ADRF or AMEF is to be computed. This variable must be present in the model supplied to `sim()` and must be a numeric variable taking on more than two unique values.
 #' @param subset optional; a vector used to subset the data used to compute the ADRF or AMEF. This will be evaluated within the original dataset used to fit the model using [subset()], so nonstandard evaluation is allowed.
-#' @param by a one-sided formula or character vector containing the names of variables for which to stratify the estimates. Each quantity will be computed within each level of the complete cross of the variables specified in `by`.
+#' @param by a one-sided formula or character vector containing the names of variables for which to stratify the estimates. Each quantity will be computed within each level of the complete cross of the variables specified in `by`. The subgroups are ordered by the first variable in `by`, then by the second, and so on, using the order of the levels of each variable (e.g., the order of a factor's levels or of a numeric variable's values). The variables cannot contain missing values.
 #' @param contrast a string naming the type of quantity to be produced: `"adrf"` for the ADRF (the default) or `"amef"` for the AMEF.
 #' @param at the levels of the variable named in `var` at which to evaluate the ADRF or AMEF. Should be a vector of numeric values corresponding to possible levels of `var`. If `NULL`, will be set to a range from slightly below the lowest observed value of `var` to slightly above the largest value.
 #' @param n when `at = NULL`, the number of points to evaluate the ADRF or AMEF. Default is 21. Ignored when `at` is not `NULL`.
@@ -23,7 +23,7 @@
 #' Note that inference on the computed quantities treats the other variables in the model as fixed; that is, it only accounts for model-based uncertainty, not uncertainty due to sampling.
 #'
 #' @returns
-#' A `<clarify_adrf>` object, which inherits from `<clarify_est>` and is similar to the output of `sim_apply()`, with the additional attributes `"var"` containing the variable named in `var`, `"by"` containing the names of the variables specified in `by` (if any), `"at"` containing values at which the ADRF or AMEF is evaluated, and `"contrast"` containing the argument supplied to `contrast`. For an ADRF, the average marginal means will be named `E[Y({v})]`, where `{v}` is replaced with the values in `at`. For an AMEF, the average marginal effects will be named `dY/d({x})|{a}` where `{x}` is replaced with `var` and `{a}` is replaced by the values in `at`.
+#' A `<clarify_adrf>` object, which inherits from `<clarify_est>` and is similar to the output of `sim_apply()`, with the additional attributes `"var"` containing the variable named in `var`, `"by"` containing the names of the variables specified in `by` (if any), `"at"` containing values at which the ADRF or AMEF is evaluated, `"contrast"` containing the argument supplied to `contrast`, `"response"` containing the name of the outcome, `"family"` containing the family of the model (if one can be extracted with [insight::get_family()]), and `"type"` containing the argument supplied to `type`. When `by` is specified, the attribute `"by_grid"` contains a data frame with a row for each subgroup and a column for each variable in `by`, with each variable keeping its original type (e.g., factor levels are retained), and the attribute `"by_id"` contains, for each estimate, the row of `"by_grid"` corresponding to the subgroup in which it was computed. These allow the subgroups to be identified without parsing the names of the estimates. For an ADRF, the average marginal means will be named `E[Y({v})]`, where `{v}` is replaced with the values in `at`. For an AMEF, the average marginal effects will be named `dY/d({x})|{a}` where `{x}` is replaced with `var` and `{a}` is replaced by the values in `at`.
 #'
 #' @seealso
 #' * [plot.clarify_adrf()] for plotting the ADRF or AMEF.
@@ -133,6 +133,12 @@ sim_adrf <- function(sim,
   sim$fit <- .attach_pred_data_to_fit(sim$fit, by = by, index.sub = index.sub,
                                       is_fitlist = is_misim)
 
+  if (is_not_null(by)) {
+    by_grid <- .get_by_grid_from_fit(sim$fit)
+    by_levels <- .by_labels(by_grid)
+    n_by <- length(by_levels)
+  }
+
   #Test to make sure compatible
   if (is_misim) {
     test_dat <- .get_pred_data_from_fit(sim$fit[[1L]])
@@ -213,7 +219,7 @@ sim_adrf <- function(sim,
         dat <- .get_pred_data_from_fit(fit)
         by_var <- .get_by_from_fit(fit)
 
-        unlist(lapply(levels(by_var), function(b) {
+        unlist(lapply(seq_len(n_by), function(b) {
           in_b <- by_var == b
 
           vapply(at, function(x) {
@@ -228,12 +234,10 @@ sim_adrf <- function(sim,
 
       out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)
 
-      by_levels <- levels(.get_by_from_fit(sim$fit))
-
       names(out) <- unlist(lapply(by_levels, function(b) sprintf("E[Y(%s)|%s]", at, b)))
 
-      attr(out, "by") <- .attr(sim$fit, "by_name")
-      attr(out, "at") <- rep.int(at, length(by_levels))
+      out <- .attach_by_to_est(out, by_grid, n_per_by = length(at))
+      attr(out, "at") <- rep.int(at, n_by)
     }
   }
   else if (contrast == "amef") {
@@ -273,7 +277,7 @@ sim_adrf <- function(sim,
         ind <- seq_len(nrow(dat))
         dat2 <- dat[c(ind, ind), , drop = FALSE]
 
-        unlist(lapply(levels(by_var), function(b) {
+        unlist(lapply(seq_len(n_by), function(b) {
           in_b <- by_var == b
 
           vapply(at, function(x) {
@@ -294,17 +298,21 @@ sim_adrf <- function(sim,
 
       out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)
 
-      by_levels <- levels(.get_by_from_fit(sim$fit))
-
       names(out) <- unlist(lapply(by_levels, function(b) sprintf("E[dY/d(%s)|%s,%s]", var, at, b)))
 
-      attr(out, "by") <- .attr(sim$fit, "by_name")
-      attr(out, "at") <- rep.int(at, length(by_levels))
+      out <- .attach_by_to_est(out, by_grid, n_per_by = length(at))
+      attr(out, "at") <- rep.int(at, n_by)
     }
   }
 
   attr(out, "var") <- var
   attr(out, "contrast") <- contrast
+
+  fit1 <- if (is_misim) sim$fit[[1L]] else sim$fit
+  attr(out, "response") <- .get_response_name(fit1)
+  attr(out, "family") <- .get_family(fit1)
+  attr(out, "type") <- type
+
   class(out) <- c("clarify_adrf", class(out))
 
   out
@@ -349,4 +357,25 @@ print.clarify_adrf <- function(x, digits = 4L, max.ests = 6L, ...) {
                           topn = floor(max.ests / 2))
 
   invisible(x)
+}
+
+.get_response_name <- function(fit) {
+  f <- try(insight::find_formula(fit, verbose = FALSE)$conditional,
+           silent = TRUE)
+
+  if (!inherits(f, "formula") || length(f) < 3L) {
+    return(NULL)
+  }
+
+  deparse1(f[[2L]])
+}
+
+.get_family <- function(fit) {
+  fam <- try(insight::get_family(fit), silent = TRUE)
+
+  if (!inherits(fam, "family")) {
+    return(NULL)
+  }
+
+  fam
 }

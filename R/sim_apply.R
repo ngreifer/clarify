@@ -144,7 +144,7 @@ sim_apply <- function(sim,
     return(ests)
   }
 
-  FUN <- process_FUN(FUN)
+  FUN <- process_FUN(FUN, use_fit = isTRUE(.attr(sim, "use_fit")))
 
   opb <- pbapply::pboptions(type = if (verbose) "timer" else "none")
   on.exit(pbapply::pboptions(opb))
@@ -200,7 +200,7 @@ sim_apply <- function(sim,
     }, cl = cl)
   }
 
-  check_ests.list(ests.list, test)
+  ests.list <- check_ests.list(ests.list, test)
 
   ests <- do.call("rbind", ests.list)
   check_ests(ests)

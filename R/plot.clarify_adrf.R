@@ -32,10 +32,13 @@ plot.clarify_adrf <- function(x,
                               simultaneous = FALSE,
                               ...) {
 
+  arg::arg_flag(ci)
+
   at <- .attr(x, "at")
   var <- .attr(x, "var")
   contrast <- .attr(x, "contrast")
   by <- .attr(x, "by")
+  by_id <- .attr(x, "by_id")
 
   if (is_null(baseline)) {
     baseline <- identical(contrast, "amef")
@@ -44,72 +47,66 @@ plot.clarify_adrf <- function(x,
     arg::arg_flag(baseline)
   }
 
-  if (ci) {
-    s <- summary.clarify_est(x, level = level, method = method,
-                             simultaneous = simultaneous) |>
+  s <- {
+    if (ci)
+      summary.clarify_est(x, level = level, method = method,
+                          simultaneous = simultaneous) |>
       as.data.frame()
+    else
+      data.frame(Estimate = coef(x))
+  }
+
+  names(s)[1L] <- "estimate"
+  if (ci) {
+    names(s)[2:3] <- c("lower", "upper")
+  }
+
+  s$at <- at
+
+  if (is_null(by_id) || all_the_same(by_id)) {
+    by <- NULL
   }
   else {
-    s <- data.frame(Estimate = coef(x))
+    by_labels <- .by_labels(.attr(x, "by_grid"))
+    s$by <- factor(by_labels[by_id], levels = unique(by_labels[by_id]))
   }
 
-  if (is_not_null(by)) {
-    s$by_var <- factor(.extract_by_values(x))
-    if (nlevels(s$by_var) == 1L) {
-      by <- NULL
-    }
-  }
-
-  p <- ggplot(mapping = aes(x = at))
+  p <- ggplot(s, aes(x = .data$at))
 
   if (baseline) {
     p <- p + geom_hline(yintercept = 0)
   }
 
   if (is_null(by)) {
-    p <- p + geom_line(aes(y = s$Estimate),
-                       color = color) +
-      labs(x = var, y = "E[Y|X]")
-  }
-  else {
-    p <- p + geom_line(aes(y = s$Estimate, color = s$by_var)) +
-      labs(x = var, y = "E[Y|X]", color = toString(by))
-  }
-
-  if (ci) {
-    if (is_null(by)) {
+    if (ci) {
       p <- p +
-        geom_ribbon(aes(ymin = s[[2L]], ymax = s[[3L]]),
+        geom_ribbon(aes(ymin = .data$lower, ymax = .data$upper),
                     alpha = .3, fill = color)
     }
-    else {
+
+    p <- p + geom_line(aes(y = .data$estimate),
+                       color = color)
+  }
+  else {
+    if (ci) {
       p <- p +
-        geom_ribbon(aes(ymin = s[[2L]], ymax = s[[3L]],
-                        fill = s$by_var),
-                    alpha = .3) +
-        labs(fill = toString(by))
+        geom_ribbon(aes(ymin = .data$lower, ymax = .data$upper,
+                        fill = .data$by),
+                    alpha = .3)
     }
+
+    p <- p +
+      geom_line(aes(y = .data$estimate, color = .data$by)) +
+      labs(color = toString(by), fill = toString(by))
   }
 
-  p + labs(x = var,
-           y = if (is_not_null(.attr(x, "contrast"))) {
-             switch(.attr(x, "contrast"),
-                    adrf = sprintf("E[Y(%s)]", var),
-                    amef = sprintf("E[dY/d(%s)]", var))
-           }) +
+  y_lab <- {
+    if (is_null(contrast)) "E[Y|X]"
+    else switch(contrast,
+                adrf = sprintf("E[Y(%s)]", var),
+                amef = sprintf("E[dY/d(%s)]", var))
+  }
+
+  p + labs(x = var, y = y_lab) +
     theme_bw()
-}
-
-.extract_by_values <- function(obj) {
-  x <- names(obj)
-
-  pattern <- {
-    if (identical(.attr(obj, "contrast"), "amef")) "\\,([^]]+)\\]"
-    else "\\|([^]]+)\\]"
-  }
-
-  matches <- regexpr(pattern, x, perl = TRUE)
-  out <- regmatches(x, matches)
-
-  substr(out, 2L, nchar(out) - 1L)
 }

@@ -31,14 +31,17 @@ sim_ame(
 \item{by}{a one-sided formula or character vector containing the names of
 variables for which to stratify the estimates. Each quantity will be
 computed within each level of the complete cross of the variables specified
-in \code{by}.}
+in \code{by}. The subgroups are ordered by the first variable in \code{by}, then by
+the second, and so on, using the order of the levels of each variable
+(e.g., the order of a factor's levels or of a numeric variable's values).
+The variables cannot contain missing values.}
 
 \item{contrast}{a string containing the name of a contrast between the
 average marginal means when the variable named in \code{var} is categorical and
 takes on two values. Allowed options include \code{"diff"} for the difference in
-means (also \code{"rd"}), \code{"rr"} for the risk ratio (also \code{"irr"}), \verb{"log(rr):}
+means (also \code{"rd"}), \code{"rr"} for the risk ratio (also \code{"irr"}), \code{"log(rr)"}
 for the log risk ratio (also \code{"log(irr)"}), \code{"sr"} for the survival ratio,
-\verb{"log(sr):} for the log survival ratio, \code{"srr"} for the switch relative
+\code{"log(sr)"} for the log survival ratio, \code{"srr"} for the switch relative
 risk (also \code{"grrr"}), \code{"or"} for the odds ratio, \code{"log(or)"} for the log
 odds ratio, and \code{"nnt"} for the number needed to treat. These options are
 not case sensitive, but the parentheses must be included if present.}
@@ -80,6 +83,14 @@ continuous \code{var} will be named \code{E[dY/d({x})]} where \code{{x}} is repl
 \code{E[Y({v})|{b}]} and the average marginal effect \code{E[dY/d({x})|{b}]} where
 \code{{b}} is a comma-separated list of of values of the \code{by} variables at which
 the quantity is computed. See examples.
+
+When \code{by} is specified, the attribute \code{"by_grid"} contains a data frame
+with a row for each subgroup and a column for each variable in \code{by}, with
+each variable keeping its original type (e.g., factor levels are retained),
+and the attribute \code{"by_id"} contains, for each estimate, the row of
+\code{"by_grid"} corresponding to the subgroup in which it was computed. These
+allow the subgroups to be identified without parsing the names of the
+estimates.
 }
 \description{
 \code{sim_ame()} is a wrapper for \code{\link[=sim_apply]{sim_apply()}} that computes average marginal effects, the average effect of changing a single variable from one value to another (i.e., from one category to another for categorical variables or a tiny change for continuous variables).

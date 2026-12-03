@@ -81,13 +81,14 @@ StatNormal <- ggplot2::ggproto("StatNormal", ggplot2::Stat,
                                default_aes = ggplot2::aes(x = ggplot2::after_stat(density),
                                                           y = ggplot2::after_stat(density),
                                                           fill = NA, weight = NULL),
+                               dropped_aes = "weight",
                                setup_params = function(data, params) {
                                  params$flipped_aes <- ggplot2::has_flipped_aes(data, params, main_is_orthogonal = FALSE, main_is_continuous = TRUE)
 
                                  has_x <- !(is.null(data$x) && is.null(params$x))
                                  has_y <- !(is.null(data$y) && is.null(params$y))
                                  if (!has_x && !has_y) {
-                                   rlang::abort("stat_normal() requires an x or y aesthetic.")
+                                   cli::cli_abort("{.fn stat_normal} requires an {.field x} or {.field y} aesthetic.")
                                  }
 
                                  params
@@ -100,7 +101,7 @@ StatNormal <- ggplot2::ggproto("StatNormal", ggplot2::Stat,
                                    range <- range(data$x, na.rm = TRUE)
                                  }
                                  else {
-                                   range <- scales[[flipped_names(flipped_aes)$x]]$dimension()
+                                   range <- scales[[ggplot2::flipped_names(flipped_aes)$x]]$dimension()
                                  }
 
                                  density <- compute_norm_dens(data$x, w = data$weight, from = range[1],
@@ -124,7 +125,7 @@ compute_norm_dens <- function(x, w, from, to, n = 512) {
 
   # if less than 2 points return data frame of NAs and a warning
   if (nx < 2) {
-    rlang::warn("Groups with fewer than two data points have been dropped.")
+    cli::cli_warn("Groups with fewer than two data points have been dropped.")
     return(data.frame(
       x = NA_real_,
       density = NA_real_,

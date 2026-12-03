@@ -119,6 +119,10 @@ is_error <- function(x) {
 is_null <- function(x) {identical(length(x), 0L)}
 is_not_null <- function(x) {!is_null(x)}
 
+`%or%` <- function(x, y) {
+  if (is_null(x)) y else x
+}
+
 is_char_or_factor <- function(x) {
   is.character(x) || is.factor(x)
 }
@@ -165,7 +169,7 @@ rmvt <- function(n, mu, Sigma, df = Inf, tol = 1e-7) {
       sweep(2L, mu, "+")
   }
 
-  colnames(X) <- colnames(Sigma)
+  colnames(X) <- names(mu) %or% colnames(Sigma)
 
   X
 }

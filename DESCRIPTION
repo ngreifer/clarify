@@ -21,17 +21,17 @@ Encoding: UTF-8
 Depends:
     R (>= 4.1.0)
 Imports:
-    arg (>= 0.1.1),
-    ggplot2 (>= 3.5.0),
+    arg (>= 0.2.1),
+    ggplot2 (>= 4.0.0),
     pbapply (>= 1.7-4),
     cli (>= 3.6.5),
     rlang (>= 1.1.6),
     insight (>= 1.4.2),
-    marginaleffects (>= 0.30.0),
+    marginaleffects (>= 1.0.0),
     simultaneous (>= 0.1.0)
 Suggests: 
     testthat (>= 3.0.0),
-    withr,
+    patrick (>= 0.3.0),
     MatchIt (>= 4.0.0),
     parallel,
     knitr,

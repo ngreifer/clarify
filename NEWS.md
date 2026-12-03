@@ -3,6 +3,30 @@ clarify News and Updates
 
 # *clarify* (development version)
 
+* When `by` is supplied to `sim_ame()` or `sim_adrf()`, the output now contains the attributes `"by_grid"`, a data frame of the subgroups with each variable keeping its original type, and `"by_id"`, which identifies the subgroup of each estimate. This makes it possible to identify the subgroups without parsing the names of the estimates (e.g., for use in *adrftools*).
+
+* The output of `sim_adrf()` now contains the attributes `"response"`, `"family"`, and `"type"`.
+
+* **The subgroups defined by `by` in `sim_ame()` and `sim_adrf()` are now ordered by the levels of each variable** (e.g., in the order of a factor's levels or a numeric variable's values). Previously, they were ordered alphabetically by their labels, so `"10"` came before `"2"`. Variables in `by` can no longer contain missing values.
+
+* Fixed a bug in which the `"by"` attribute was missing from the output of `sim_ame()` and `sim_adrf()` after `misim()`. An error is now thrown when the subgroups defined by `by` differ across imputed datasets.
+
+* Fixed a bug in `sim_ame()` in which `contrast = "log(sr)"` was not allowed, despite being documented.
+
+* Fixed a bug in `sim_ame()` in which average marginal effects were named `E[dY/d(NULL)]` when `var` was supplied as a list, e.g., `list(x = NULL)`.
+
+* Fixed a bug in `sim_setx()` in which an error was thrown when `x` was not supplied or when the model contained an ordered factor predictor.
+
+* Fixed a bug in `sim_apply()` in which an error was thrown when `FUN` returned no estimates for some simulations, rather than replacing them with `NA`.
+
+* `sim_apply()` now requires `FUN` to accept a `coefs` argument when the coefficients were supplied directly to `sim()` or `misim()`, as documented.
+
+* Fixed a bug in which arithmetic on `<clarify_est>` objects produced from different calls to `sim()` did not throw an error.
+
+* Fixed a bug in `sim()` in which the simulated coefficients were unnamed when `coefs` was named but `vcov` was not.
+
+* Plots have been updated for *ggplot2* 4.0.0, which is now required. In `plot.clarify_adrf()`, the confidence bands are now drawn beneath the lines.
+
 * Fixed a bug in `summary()` with `simultaneous = TRUE` in which the simultaneous p-values were calibrated in the wrong direction, making them smaller than the pointwise p-values instead of larger, and in which requesting p-values with `method = "wald"` yielded an error.
 
 * Simultaneous confidence intervals and p-values are now computed using the new *simultaneous* package, which is now a dependency. The calibrated level for quantile intervals is now computed exactly rather than by a numerical search, and the critical value for Wald intervals is computed more precisely, so results may differ slightly from those of previous versions. Simulations that yield `NA` values are now dropped rather than causing an error.

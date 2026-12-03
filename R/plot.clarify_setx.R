@@ -106,81 +106,56 @@ setx_sim_plot <- function(x, var, non_var_varying = NULL, ci = TRUE, level = .95
   arg::arg_flag(ci)
 
   newdata <- .attr(x, "setx")
-  original_est <- coef(x)
   est_names <- rownames(newdata)
+  has_group <- is_not_null(non_var_varying)
 
-  est_long <- as.data.frame(x)[est_names] |>
-    stack() |>
-    setNames(c("val", "est")) |>
-    merge(newdata[c(var, non_var_varying)],
-          by.x = "est", by.y = 0)
-
-  est_long[[var]] <- paste0(var, " = ", add_quotes(est_long[[var]],
-                                                   is_char_or_factor(est_long[[var]])))
-
-  original_est_long <- original_est[est_names] |>
-    stack() |>
-    setNames(c("val", "est")) |>
-    merge(newdata[c(var, non_var_varying)],
-          by.x = "est", by.y = 0)
-
-  original_est_long[[var]] <- paste0(var, " = ", add_quotes(original_est_long[[var]],
-                                                            is_char_or_factor(original_est_long[[var]])))
-
-  if (is_not_null(non_var_varying)) {
-    non_var_varying_f <- do.call("paste", c(lapply(non_var_varying, function(i) {
-      paste0(i, " = ", add_quotes(est_long[[i]], is_char_or_factor(est_long[[i]])))
-    }), list(sep = ", ")))
-
-    non_var_varying_f <- factor(non_var_varying_f, levels = unique(non_var_varying_f))
-
-    non_var_varying_f_o <- do.call("paste", c(lapply(non_var_varying, function(i) {
-      paste0(i, " = ", add_quotes(original_est_long[[i]], is_char_or_factor(original_est_long[[i]])))
-    }), list(sep = ", ")))
-
-    non_var_varying_f_o <- factor(non_var_varying_f_o, levels = unique(non_var_varying_f_o))
-  }
-  else {
-    non_var_varying_f <- non_var_varying_f_o <- NULL
-  }
-
-  p <- ggplot() +
-    geom_density(data = est_long,
-                 mapping = aes(x = .data$val, color = non_var_varying_f,
-                               fill = non_var_varying_f),
-                 alpha = .3, ...) +
-    geom_hline(yintercept = 0) +
-    geom_vline(data = original_est_long,
-               mapping = aes(xintercept = .data$val,
-                             color = non_var_varying_f_o)) +
-    facet_wrap(vars(.data[[var]]), scales = "free")
-
-
-  if (ci) {
-    ci_long <- confint(x, level = level, method = method, simultaneous = simultaneous) |>
-      t() |>
-      as.data.frame() |>
+  # Long data frame of values `val` for each estimate, with the settings of
+  # `var` and of the other varying predictors (as `group`)
+  make_long <- function(v) {
+    out <- v |>
       stack() |>
       setNames(c("val", "est")) |>
       merge(newdata[c(var, non_var_varying)],
             by.x = "est", by.y = 0)
 
-    ci_long[[var]] <- paste0(var, " = ", add_quotes(ci_long[[var]], is_char_or_factor(ci_long[[var]])))
-
-    if (is_not_null(non_var_varying)) {
-      non_var_varying_f_ci <- do.call("paste", c(lapply(non_var_varying, function(i) {
-        paste0(i, " = ", add_quotes(ci_long[[i]], is_char_or_factor(ci_long[[i]])))
-      }), list(sep = ", ")))
-
-      non_var_varying_f_ci <- factor(non_var_varying_f_ci, levels = unique(non_var_varying_f_ci))
+    if (has_group) {
+      out$group <- .setx_group_labels(out, non_var_varying)
     }
-    else {
-      non_var_varying_f_ci <- NULL
-    }
+
+    out[[var]] <- paste0(var, " = ", add_quotes(out[[var]],
+                                                is_char_or_factor(out[[var]])))
+
+    out
+  }
+
+  est_long <- as.data.frame(x)[est_names] |>
+    make_long()
+
+  original_est_long <- coef(x)[est_names] |>
+    make_long()
+
+  p <- ggplot() +
+    geom_density(data = est_long,
+                 mapping = aes(x = .data$val,
+                               color = if (has_group) .data$group,
+                               fill = if (has_group) .data$group),
+                 alpha = .3, ...) +
+    geom_hline(yintercept = 0) +
+    geom_vline(data = original_est_long,
+               mapping = aes(xintercept = .data$val,
+                             color = if (has_group) .data$group)) +
+    facet_wrap(vars(.data[[var]]), scales = "free")
+
+  if (ci) {
+    ci_long <- confint(x, level = level, method = method,
+                       simultaneous = simultaneous)[est_names, , drop = FALSE] |>
+      t() |>
+      as.data.frame() |>
+      make_long()
 
     p <- p + geom_vline(data = ci_long,
                         mapping = aes(xintercept = .data$val,
-                                      color = non_var_varying_f_ci),
+                                      color = if (has_group) .data$group),
                         linetype = 2)
   }
 
@@ -195,44 +170,53 @@ setx_reg_plot <- function(x, var, non_var_varying = NULL, ci = TRUE, level = .95
                           method = "quantile", simultaneous = FALSE) {
 
   newdata <- .attr(x, "setx")
-
-  if (is_not_null(non_var_varying)) {
-    non_var_varying_f <- do.call("paste", c(lapply(non_var_varying, function(i) {
-      paste0(i, " = ", add_quotes(newdata[[i]], is_char_or_factor(newdata[[i]])))
-    }), list(sep = ", ")))
-
-    non_var_varying_f <- factor(non_var_varying_f, levels = unique(non_var_varying_f))
-  }
-  else {
-    non_var_varying_f <- NULL
-  }
+  has_group <- is_not_null(non_var_varying)
 
   s <- {
     if (ci)
       summary.clarify_est(x, level = level, method = method,
-                          simultaneous = simultaneous)[rownames(newdata), , drop = FALSE]
+                          simultaneous = simultaneous)[rownames(newdata), , drop = FALSE] |>
+      as.data.frame()
     else
-      matrix(coef(x)[rownames(newdata)], ncol = 1L,
-             dimnames = list(rownames(newdata), "Estimate"))
+      data.frame(Estimate = coef(x)[rownames(newdata)])
+  }
+
+  names(s)[1L] <- ".estimate"
+  if (ci) {
+    names(s)[2:3] <- c(".lower", ".upper")
   }
 
   s <- cbind(s, newdata)
 
+  if (has_group) {
+    s$.group <- .setx_group_labels(newdata, non_var_varying)
+  }
+
   p <- ggplot(s, aes(x = .data[[var]],
-                     color = non_var_varying_f,
-                     fill = non_var_varying_f)) +
-    geom_line(aes(y = .data$Estimate)) +
-    scale_color_brewer(palette = "Set1") +
-    labs(x = var, y = sprintf("E[Y|%s]", var),
-         color = NULL, fill = NULL)
+                     color = if (has_group) .data$.group,
+                     fill = if (has_group) .data$.group))
 
   if (ci) {
     p <- p +
-      geom_ribbon(aes(ymin = .data[[colnames(s)[2L]]],
-                      ymax = .data[[colnames(s)[3L]]],
-                      color = NULL),
-                  alpha = .3)
+      geom_ribbon(aes(ymin = .data$.lower, ymax = .data$.upper),
+                  color = NA, alpha = .3)
   }
 
-  p
+  p +
+    geom_line(aes(y = .data$.estimate)) +
+    scale_color_brewer(palette = "Set1") +
+    labs(x = var, y = sprintf("E[Y|%s]", var),
+         color = NULL, fill = NULL)
+}
+
+# Factor labeling the settings of the varying predictors other than `var`,
+# in order of appearance
+.setx_group_labels <- function(d, non_var_varying) {
+  labs <- lapply(non_var_varying, function(i) {
+    paste0(i, " = ", add_quotes(d[[i]], is_char_or_factor(d[[i]])))
+  }) |>
+    c(list(sep = ", ")) |>
+    do.call(what = "paste")
+
+  factor(labs, levels = unique(labs))
 }

@@ -58,7 +58,7 @@ Ops.clarify_est <- function(e1, e2 = NULL) {
       arg::wrn("{.fun {(.Generic)}} should only be used on {.cls clarify_est} objects produced from the same function")
     }
 
-    if (!identical(.attr(e1, "hash"), .attr(e2, "hash"))) {
+    if (!identical(.attr(e1, "sim_hash"), .attr(e2, "sim_hash"))) {
       arg::err("{.fun {(.Generic)}} can only be used on {.cls clarify_est} objects originating from calls applied to the same {.cls clarify_sim} object")
     }
 
@@ -68,6 +68,16 @@ Ops.clarify_est <- function(e1, e2 = NULL) {
 
     if (!identical(.attr(e1, "at"), .attr(e2, "at"))) {
       arg::err("{.fun {(.Generic)}} can only be used on {.cls clarify_adrf} objects with the same values of {.arg at}")
+    }
+
+    # Subgroups no longer describe the result when combining estimates from
+    # different subgroups
+    if (!identical(.attr(e1, "by_id"), .attr(e2, "by_id")) ||
+        !identical(.attr(e1, "by_grid"), .attr(e2, "by_grid"))) {
+      for (a in c("by", "by_grid", "by_id")) {
+        attr(e1, a) <- NULL
+        attr(e2, a) <- NULL
+      }
     }
   }
 
@@ -123,6 +133,11 @@ Ops.clarify_est <- function(e1, e2 = NULL) {
 
   if (hasName(attrs, "at")) {
     attr(x, "at") <- setNames(attrs[["at"]], names(attrs[["original"]]))[i] |>
+      unname()
+  }
+
+  if (hasName(attrs, "by_id")) {
+    attr(x, "by_id") <- setNames(attrs[["by_id"]], names(attrs[["original"]]))[i] |>
       unname()
   }
 

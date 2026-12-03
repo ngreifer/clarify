@@ -13,3 +13,4 @@
 ^motivation-letter$
 ^tests/testthat/fixtures/mimira\.rds$
 ^\.claude$
+^\.progress-runs$

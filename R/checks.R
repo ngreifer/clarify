@@ -195,11 +195,15 @@ check_ests.list <- function(est, test) {
     est[l0] <- lapply(l0, function(i) {
       rep.int(NA_real_, length(test))
     })
+
+    l[l0] <- length(test)
   }
 
   if (!all(l == length(test))) {
     arg::err("not all simulations produced estimates with the same length as the number of estimates computed from the original coefficients, indicating a problem in {.arg FUN}")
   }
+
+  est
 }
 
 check_ests <- function(ests) {
