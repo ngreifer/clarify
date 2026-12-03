@@ -2,7 +2,6 @@
 % Please edit documentation in R/sim_ame.R
 \name{sim_ame}
 \alias{sim_ame}
-\alias{print.clarify_ame}
 \title{Compute average marginal effects}
 \usage{
 sim_ame(
@@ -18,8 +17,6 @@ sim_ame(
   cl = NULL,
   ...
 )
-
-\method{print}{clarify_ame}(x, digits = 4L, max.ests = 6L, ...)
 }
 \arguments{
 \item{sim}{a \verb{<clarify_sim>} object; the output of a call to \code{\link[=sim]{sim()}} or \code{\link[=misim]{misim()}}.}
@@ -63,13 +60,7 @@ to change the variable values to approximate the derivative. See Details.}
 
 \item{cl}{a cluster object created by \code{\link[parallel:makeCluster]{parallel::makeCluster()}}, or an integer to indicate the number of child-processes (integer values are ignored on Windows) for parallel evaluations. See \code{\link[pbapply:pblapply]{pbapply::pblapply()}} for details. If \code{NULL}, no parallelization will take place.}
 
-\item{\dots}{for \code{sim_ame()}, additional arguments passed to \code{\link[marginaleffects:get_predict]{marginaleffects::get_predict()}} (and eventually to \code{predict()}) to compute predictions. For \code{print()}, ignored.}
-
-\item{x}{a \verb{<clarify_ame>} object.}
-
-\item{digits}{the minimum number of significant digits to be used; passed to \code{\link[=print.data.frame]{print.data.frame()}}.}
-
-\item{max.ests}{the maximum number of estimates to display.}
+\item{\dots}{additional arguments passed to \code{\link[marginaleffects:get_predict]{marginaleffects::get_predict()}} (and eventually to \code{predict()}) to compute predictions.}
 }
 \value{
 A \verb{<clarify_ame>} object, which inherits from \verb{<clarify_est>} and is

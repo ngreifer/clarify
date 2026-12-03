@@ -2,7 +2,6 @@
 % Please edit documentation in R/sim_adrf.R
 \name{sim_adrf}
 \alias{sim_adrf}
-\alias{print.clarify_adrf}
 \title{Compute an average dose-response function}
 \usage{
 sim_adrf(
@@ -20,8 +19,6 @@ sim_adrf(
   cl = NULL,
   ...
 )
-
-\method{print}{clarify_adrf}(x, digits = 4L, max.ests = 6L, ...)
 }
 \arguments{
 \item{sim}{a \verb{<clarify_sim>} object; the output of a call to \code{\link[=sim]{sim()}} or \code{\link[=misim]{misim()}}.}
@@ -48,13 +45,7 @@ sim_adrf(
 
 \item{cl}{a cluster object created by \code{\link[parallel:makeCluster]{parallel::makeCluster()}}, or an integer to indicate the number of child-processes (integer values are ignored on Windows) for parallel evaluations. See \code{\link[pbapply:pblapply]{pbapply::pblapply()}} for details. If \code{NULL}, no parallelization will take place.}
 
-\item{\dots}{for \code{sim_adrf()}, additional arguments passed to \code{\link[marginaleffects:get_predict]{marginaleffects::get_predict()}} (and eventually to \code{predict()}) to compute predictions. For \code{print()}, ignored.}
-
-\item{x}{a \verb{<clarify_adrf>} object.}
-
-\item{digits}{the minimum number of significant digits to be used; passed to \code{\link[=print.data.frame]{print.data.frame()}}.}
-
-\item{max.ests}{the maximum number of estimates to display.}
+\item{\dots}{additional arguments passed to \code{\link[marginaleffects:get_predict]{marginaleffects::get_predict()}} (and eventually to \code{predict()}) to compute predictions.}
 }
 \value{
 A \verb{<clarify_adrf>} object, which inherits from \verb{<clarify_est>} and is similar to the output of \code{sim_apply()}, with the additional attributes \code{"var"} containing the variable named in \code{var}, \code{"by"} containing the names of the variables specified in \code{by} (if any), \code{"at"} containing values at which the ADRF or AMEF is evaluated, \code{"contrast"} containing the argument supplied to \code{contrast}, \code{"response"} containing the name of the outcome, \code{"family"} containing the family of the model (if one can be extracted with \code{\link[insight:get_family]{insight::get_family()}}), and \code{"type"} containing the argument supplied to \code{type}. When \code{by} is specified, the attribute \code{"by_grid"} contains a data frame with a row for each subgroup and a column for each variable in \code{by}, with each variable keeping its original type (e.g., factor levels are retained), and the attribute \code{"by_id"} contains, for each estimate, the row of \code{"by_grid"} corresponding to the subgroup in which it was computed. These allow the subgroups to be identified without parsing the names of the estimates. For an ADRF, the average marginal means will be named \code{E[Y({v})]}, where \code{{v}} is replaced with the values in \code{at}. For an AMEF, the average marginal effects will be named \code{dY/d({x})|{a}} where \code{{x}} is replaced with \code{var} and \code{{a}} is replaced by the values in \code{at}.

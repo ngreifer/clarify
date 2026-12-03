@@ -2,7 +2,6 @@
 % Please edit documentation in R/sim_setx.R
 \name{sim_setx}
 \alias{sim_setx}
-\alias{print.clarify_setx}
 \title{Compute predictions and first differences at set values}
 \usage{
 sim_setx(
@@ -15,15 +14,11 @@ sim_setx(
   cl = NULL,
   ...
 )
-
-\method{print}{clarify_setx}(x, digits = 4L, max.ests = 6L, ...)
 }
 \arguments{
 \item{sim}{a \verb{<clarify_sim>} object; the output of a call to \code{\link[=sim]{sim()}} or \code{\link[=misim]{misim()}}.}
 
-\item{x}{a data frame containing a reference grid of predictor values or a named list of values each predictor should take defining such a reference grid, e.g., \code{list(v1 = 1:4, v2 = c("A", "B"))}. Any omitted predictors are fixed at a "typical" value. See Details. When \code{x1} is specified, \code{x} should identify a single reference unit.
-
-For \code{print()}, a \verb{<clarify_setx>} object.}
+\item{x}{a data frame containing a reference grid of predictor values or a named list of values each predictor should take defining such a reference grid, e.g., \code{list(v1 = 1:4, v2 = c("A", "B"))}. Any omitted predictors are fixed at a "typical" value. See Details. When \code{x1} is specified, \code{x} should identify a single reference unit.}
 
 \item{x1}{a data.frame or named list of the value each predictor should take to compute the first difference from the predictor combination specified in \code{x}. \code{x1} can only identify a single unit. See Details.}
 
@@ -35,11 +30,7 @@ For \code{print()}, a \verb{<clarify_setx>} object.}
 
 \item{cl}{a cluster object created by \code{\link[parallel:makeCluster]{parallel::makeCluster()}}, or an integer to indicate the number of child-processes (integer values are ignored on Windows) for parallel evaluations. See \code{\link[pbapply:pblapply]{pbapply::pblapply()}} for details. If \code{NULL}, no parallelization will take place.}
 
-\item{\dots}{for \code{sim_setx()}, additional arguments passed to \code{\link[marginaleffects:get_predict]{marginaleffects::get_predict()}} (and eventually to \code{predict()}) to compute predictions. For \code{print()}, ignored.}
-
-\item{digits}{the minimum number of significant digits to be used; passed to \code{\link[=print.data.frame]{print.data.frame()}}.}
-
-\item{max.ests}{the maximum number of estimates to display.}
+\item{\dots}{additional arguments passed to \code{\link[marginaleffects:get_predict]{marginaleffects::get_predict()}} (and eventually to \code{predict()}) to compute predictions.}
 }
 \value{
 A \verb{<clarify_setx>} object, which inherits from \verb{<clarify_est>} and is similar to the output of \code{sim_apply()}, with the following additional attributes:

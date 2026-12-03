@@ -4,14 +4,10 @@
 #'
 #' @inheritParams sim_apply
 #' @param x a data frame containing a reference grid of predictor values or a named list of values each predictor should take defining such a reference grid, e.g., `list(v1 = 1:4, v2 = c("A", "B"))`. Any omitted predictors are fixed at a "typical" value. See Details. When `x1` is specified, `x` should identify a single reference unit.
-#'
-#'   For `print()`, a `<clarify_setx>` object.
 #' @param x1 a data.frame or named list of the value each predictor should take to compute the first difference from the predictor combination specified in `x`. `x1` can only identify a single unit. See Details.
 #' @param outcome a string containing the name of the outcome or outcome level for multivariate (multiple outcomes) or multi-category outcomes. Ignored for univariate (single outcome) and binary outcomes.
 #' @param type a string containing the type of predicted values (e.g., the link or the response). Passed to [marginaleffects::get_predict()] and eventually to `predict()` in most cases. The default and allowable option depend on the type of model supplied, but almost always corresponds to the response scale (e.g., predicted probabilities for binomial models).
-#' @param \dots for `sim_setx()`, additional arguments passed to [marginaleffects::get_predict()] (and eventually to `predict()`) to compute predictions. For `print()`, ignored.
-#' @param digits the minimum number of significant digits to be used; passed to [print.data.frame()].
-#' @param max.ests the maximum number of estimates to display.
+#' @param \dots additional arguments passed to [marginaleffects::get_predict()] (and eventually to `predict()`) to compute predictions.
 #'
 #' @returns
 #' A `<clarify_setx>` object, which inherits from `<clarify_est>` and is similar to the output of `sim_apply()`, with the following additional attributes:
@@ -195,18 +191,8 @@ sim_setx <- function(sim,
   out
 }
 
-#' @exportS3Method print clarify_setx
-#' @rdname sim_setx
-print.clarify_setx <- function(x, digits = 4L, max.ests = 6L, ...) {
-  arg::arg_whole_number(digits)
-  arg::arg_count(max.ests)
-
-  n.ests <- length(coef(x))
-  max.ests <- min(max.ests, n.ests)
-
-  cli::format_inline("A {.cls clarify_est} object (from {.fun sim_setx})") |>
-    cli::cat_line()
-
+# Description of the quantities in a `<clarify_setx>` object for `print()`
+.print_setx_description <- function(x) {
   if (isTRUE(.attr(x, "fd"))) {
     cli::cat_line(" - First difference")
   }
@@ -228,20 +214,6 @@ print.clarify_setx <- function(x, digits = 4L, max.ests = 6L, ...) {
     cli::format_inline("   + All predictors set at typical values (see {.fun sim_setx} for definition)") |>
       cli::cat_line()
   }
-
-  cli::format_inline(" - {nrow(x)} simulated value{?s}") |>
-    cli::cat_line()
-
-  cli::format_inline(" - {n.ests} quantit{?y/ies} estimated") |>
-    cli::cat_line()
-
-  data.frame(names(coef(x)),
-             coef(x),
-             fix.empty.names = FALSE) |>
-    .print_estimate_table(digits = digits,
-                          topn = floor(max.ests / 2))
-
-  invisible(x)
 }
 
 process_x <- function(x, dat, arg_name) {

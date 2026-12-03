@@ -12,8 +12,7 @@
 #' @param outcome a string containing the name of the outcome or outcome level for multivariate (multiple outcomes) or multi-category outcomes. Ignored for univariate (single outcome) and binary outcomes.
 #' @param type a string containing the type of predicted values (e.g., the link or the response). Passed to [marginaleffects::get_predict()] and eventually to `predict()` in most cases. The default and allowable option depend on the type of model supplied, but almost always corresponds to the response scale (e.g., predicted probabilities for binomial models).
 #' @param eps when `contrast = "amef"`, the value by which to shift the value of `var` to approximate the derivative. See Details.
-#' @param \dots for `sim_adrf()`, additional arguments passed to [marginaleffects::get_predict()] (and eventually to `predict()`) to compute predictions. For `print()`, ignored.
-#' @param x a `<clarify_adrf>` object.
+#' @param \dots additional arguments passed to [marginaleffects::get_predict()] (and eventually to `predict()`) to compute predictions.
 #'
 #' @details
 #' The ADRF is composed of average marginal means across levels of the focal predictor. For each level of the focal predictor, predicted values of the outcome are computed after setting the value of the predictor to that level, and those values of the outcome are averaged across all units in the sample to arrive at an average marginal mean. Thus, the ADRF represent the relationship between the "dose" (i.e., the level of the focal predictor) and the average "response" (i.e., the outcome variable). It is the continuous analog to the average marginal effect computed for a binary predictor, e.g., using [sim_ame()]. Although inference can be at each level of the predictor or between two levels of the predictor, typically a plot of the ADRF is the most useful relevant quantity. These can be requested using [plot.clarify_adrf()].
@@ -318,18 +317,8 @@ sim_adrf <- function(sim,
   out
 }
 
-#' @exportS3Method print clarify_adrf
-#' @rdname sim_adrf
-print.clarify_adrf <- function(x, digits = 4L, max.ests = 6L, ...) {
-  arg::arg_whole_number(digits)
-  arg::arg_count(max.ests)
-
-  n.ests <- length(coef(x))
-  max.ests <- min(max.ests, n.ests)
-
-  cli::format_inline("A {.cls clarify_est} object (from {.fun sim_adrf})") |>
-    cli::cat_line()
-
+# Description of the quantities in a `<clarify_adrf>` object for `print()`
+.print_adrf_description <- function(x) {
   if (is_not_null(.attr(x, "contrast")) && is_not_null(.attr(x, "var"))) {
     cn <- switch(.attr(x, "contrast"),
                  adrf = "Average dose-response function",
@@ -338,25 +327,6 @@ print.clarify_adrf <- function(x, digits = 4L, max.ests = 6L, ...) {
     cli::format_inline(" - {cn} of {.var {(.attr(x, 'var'))}}") |>
       cli::cat_line()
   }
-
-  if (is_not_null(.attr(x, "by"))) {
-    cli::format_inline("   - within levels of {.var {(.attr(x, 'by'))}}") |>
-      cli::cat_line()
-  }
-
-  cli::format_inline(" - {nrow(x)} simulated value{?s}") |>
-    cli::cat_line()
-
-  cli::format_inline(" - {n.ests} quantit{?y/ies} estimated") |>
-    cli::cat_line()
-
-  data.frame(names(coef(x)),
-             coef(x),
-             fix.empty.names = FALSE) |>
-    .print_estimate_table(digits = digits,
-                          topn = floor(max.ests / 2))
-
-  invisible(x)
 }
 
 .get_response_name <- function(fit) {

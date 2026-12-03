@@ -23,23 +23,6 @@ process_FUN <- function(FUN, use_fit = TRUE) {
   FUN
 }
 
-check_transform <- function(transform = NULL) {
-  if (is_null(transform)) {
-    return(NULL)
-  }
-
-  transform_name <- {
-    if (is.character(transform)) transform
-    else "fn"
-  }
-
-  transform <- try(match.fun(transform))
-  arg::arg_function(transform)
-  attr(transform, "transform_name") <- transform_name
-
-  transform
-}
-
 check_valid_coef <- function(coef) {
   is_not_null(coef) &&
     is.numeric(coef) &&

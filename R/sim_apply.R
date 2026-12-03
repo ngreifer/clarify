@@ -225,12 +225,23 @@ print.clarify_est <- function(x, digits = 4L, max.ests = 6L, ...) {
 
   calling_fn <- {
     if (inherits(x, "clarify_ame")) "sim_ame"
+    else if (inherits(x, "clarify_adrf")) "sim_adrf"
     else if (inherits(x, "clarify_setx")) "sim_setx"
     else "sim_apply"
   }
 
   cli::format_inline("A {.cls clarify_est} object (from {.fun {calling_fn}})") |>
     cli::cat_line()
+
+  switch(calling_fn,
+         sim_ame = .print_ame_description(x),
+         sim_adrf = .print_adrf_description(x),
+         sim_setx = .print_setx_description(x))
+
+  if (is_not_null(.attr(x, "by"))) {
+    cli::format_inline("   - within levels of {.var {(.attr(x, 'by'))}}") |>
+      cli::cat_line()
+  }
 
   cli::format_inline(" - {nrow(x)} simulated value{?s}") |>
     cli::cat_line()

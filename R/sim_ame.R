@@ -31,8 +31,7 @@
 #'   scale (e.g., predicted probabilities for binomial models).
 #' @param eps when the variable named in `var` is continuous, the value by which
 #'   to change the variable values to approximate the derivative. See Details.
-#' @param \dots for `sim_ame()`, additional arguments passed to [marginaleffects::get_predict()] (and eventually to `predict()`) to compute predictions. For `print()`, ignored.
-#' @param x a `<clarify_ame>` object.
+#' @param \dots additional arguments passed to [marginaleffects::get_predict()] (and eventually to `predict()`) to compute predictions.
 #'
 #' @details
 #' `sim_ame()` computes average adjusted predictions or average marginal effects depending on which variables are named in `var` and how they are specified. Canonically, `var` should be specified as a named list with the value(s) each variable should be set to. For example, specifying `var = list(x1 = 0:1)` computes average adjusted predictions setting `x1` to 0 and 1. Specifying a variable's values as `NULL`, e.g., `list(x1 = NULL)`, is equivalent to requesting average adjusted predictions at each unique value of the variable when that variable is binary or a factor or character and requests the average marginal effect of that variable otherwise. Specifying an unnamed entry in the list with a string containing the value of that variable, e.g., `list("x1")` is equivalent to specifying `list(x1 = NULL)`. Similarly, supplying a vector with the names of the variables is equivalent to specifying a list, e.g., `var = "x1"` is equivalent to `var = list(x1 = NULL)`.
@@ -620,18 +619,8 @@ sim_ame <- function(sim,
   out
 }
 
-#' @exportS3Method print clarify_ame
-#' @rdname sim_ame
-print.clarify_ame <- function(x, digits = 4L, max.ests = 6L, ...) {
-  arg::arg_whole_number(digits)
-  arg::arg_count(max.ests)
-
-  n.ests <- length(coef(x))
-  max.ests <- min(max.ests, n.ests)
-
-  cli::format_inline("A {.cls clarify_est} object (from {.fun sim_ame})") |>
-    cli::cat_line()
-
+# Description of the quantities in a `<clarify_ame>` object for `print()`
+.print_ame_description <- function(x) {
   vals <- .attr(x, "var")
   cont_vals <- vals[lengths(vals) == 0L]
 
@@ -677,25 +666,6 @@ print.clarify_ame <- function(x, digits = 4L, max.ests = 6L, ...) {
       }
     }
   }
-
-  if (is_not_null(.attr(x, "by"))) {
-    cli::format_inline("   - within levels of {.var {(.attr(x, 'by'))}}") |>
-      cli::cat_line()
-  }
-
-  cli::format_inline(" - {nrow(x)} simulated value{?s}") |>
-    cli::cat_line()
-
-  cli::format_inline(" - {n.ests} quantit{?y/ies} estimated") |>
-    cli::cat_line()
-
-  data.frame(names(coef(x)),
-             coef(x),
-             fix.empty.names = FALSE) |>
-    .print_estimate_table(digits = digits,
-                          topn = floor(max.ests / 2))
-
-  invisible(x)
 }
 
 .rename_contrast <- function(x) {

@@ -146,4 +146,16 @@ See `vignette("Zelig", package = "clarify")` for more examples of translating a 
 
 *clarify* offers parallel processing for all estimation functions to speed up computation. Functionality is also available for the analysis of models fit to multiply imputed data. See `vignette("clarify")` for more details.
 
+## Citation
+
+If you use *clarify* in your work, please cite the article describing the package:
+
+Greifer, N., Worthington, S., Iacus, S., & King, G. (2025). clarify: Simulation-Based Inference for Regression Models. *The R Journal*, 16(2), 154–174. <https://doi.org/10.32614/RJ-2024-015>
+
+A BibTeX entry can be obtained by running
+
+```{r, eval = F}
+citation("clarify")
+```
+
 ## References
