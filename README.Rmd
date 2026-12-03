@@ -16,7 +16,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-# `clarify`: Simulation-Based Inference for Regression Models
+# *clarify*: Simulation-Based Inference for Regression Models
 
 <!-- badges: start -->
 

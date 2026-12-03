@@ -33,6 +33,8 @@ export(sim_apply)
 export(sim_setx)
 import(ggplot2)
 import(stats)
-importFrom(utils,hasName)
-importFrom(utils,stack)
-importFrom(utils,str)
+importFrom(utils,
+  hasName,
+  stack,
+  str
+)

@@ -1,7 +1,7 @@
 Package: clarify
 Type: Package
 Title: Simulation-Based Inference for Regression Models
-Version: 0.2.3
+Version: 0.2.3.9000
 Authors@R: c(
   person("Noah", "Greifer", role = c("aut", "cre"), 
          email = "ngreifer@iq.harvard.edu",
@@ -27,7 +27,8 @@ Imports:
     cli (>= 3.6.5),
     rlang (>= 1.1.6),
     insight (>= 1.4.2),
-    marginaleffects (>= 0.30.0)
+    marginaleffects (>= 0.30.0),
+    simultaneous (>= 0.1.0)
 Suggests: 
     testthat (>= 3.0.0),
     withr,
@@ -43,4 +44,4 @@ Roxygen: list(markdown = TRUE)
 URL: https://github.com/iqss/clarify, https://iqss.github.io/clarify/
 BugReports: https://github.com/iqss/clarify/issues
 VignetteBuilder: knitr
-Config/roxygen2/version: 8.0.0
+Config/roxygen2/version: 8.1.1

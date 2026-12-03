@@ -12,3 +12,4 @@
 ^figures$
 ^motivation-letter$
 ^tests/testthat/fixtures/mimira\.rds$
+^\.claude$

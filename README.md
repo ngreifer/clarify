@@ -1,7 +1,7 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# `clarify`: Simulation-Based Inference for Regression Models
+# *clarify*: Simulation-Based Inference for Regression Models
 
 <!-- badges: start -->
 

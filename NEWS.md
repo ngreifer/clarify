@@ -1,6 +1,12 @@
 clarify News and Updates
 ======
 
+# *clarify* (development version)
+
+* Fixed a bug in `summary()` with `simultaneous = TRUE` in which the simultaneous p-values were calibrated in the wrong direction, making them smaller than the pointwise p-values instead of larger, and in which requesting p-values with `method = "wald"` yielded an error.
+
+* Simultaneous confidence intervals and p-values are now computed using the new *simultaneous* package, which is now a dependency. The calibrated level for quantile intervals is now computed exactly rather than by a numerical search, and the critical value for Wald intervals is computed more precisely, so results may differ slightly from those of previous versions. Simulations that yield `NA` values are now dropped rather than causing an error.
+
 # *clarify* 0.2.3
 
 * Fixed a bug in the parameterization of the multivariate t-distribution. Thanks to Christopher Johnston for pointing it out. Unfortunately this means all results produced by prior versions will not be perfectly reproducible when using this and future versions.
