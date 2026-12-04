@@ -69,7 +69,7 @@ test_that("simultaneous Wald intervals and p-values are wider and larger than po
   expect_true(all(p_s <= pmin(1, 3 * p_p)))
 })
 
-test_that("simultaneous inference drops simulations with NA values", {
+test_that("inference treats NA draws as falling outside the intervals", {
   mdata <- readRDS(test_path("fixtures", "mdata.rds"))
 
   fit <- glm(I(re78 > 0) ~ treat * age + educ + race + re74, data = mdata,
@@ -80,7 +80,13 @@ test_that("simultaneous inference drops simulations with NA values", {
 
   e <- sim_ame(s, var = "treat", verbose = FALSE)
 
+  # Without NA draws, intervals are the usual quantiles
+  expect_equal(unname(confint(e)),
+               unname(t(apply(as.matrix(e), 2L, quantile, probs = c(.025, .975),
+                              type = 8))))
+
   na_rows <- 1:5
+  prop_na <- length(na_rows) / nrow(e)
 
   e_na <- unclass(e)
   is.na(e_na[na_rows, 2L]) <- TRUE
@@ -88,12 +94,52 @@ test_that("simultaneous inference drops simulations with NA values", {
 
   draws <- unclass(drop_sim_class(e))[-na_rows, , drop = FALSE]
 
+  # Pointwise: the other draws at a level that covers .95 of all draws
   expect_warning({
-    ci <- confint(e_na, simultaneous = TRUE)
-  }, "values are present among the estimates")
+    ci <- confint(e_na)
+  }, "5\\s+of\\s+200\\s+simulated\\s+draws")
 
-  expect_equal(unname(ci),
+  a <- (1 - .95 / (1 - prop_na)) / 2
+  expect_equal(unname(ci[2L, ]),
+               quantile(draws[, 2L], probs = c(a, 1 - a), type = 8, names = FALSE))
+  expect_equal(unname(ci[1L, ]), unname(confint(e)[1L, ]))
+
+  # P-values: each NA draw counts as more extreme than the null value
+  null <- coef(e)[[2L]]
+  sm <- suppressWarnings(summary(e_na, null = c(NA, null)))
+  p_ok <- 2 * min(sum(draws[, 2L] <= null), sum(draws[, 2L] >= null)) / nrow(draws)
+  expect_equal(unname(sm[2L, "P-value"]), p_ok + prop_na * (1 - p_ok))
+
+  # Simultaneous: calibrated on the complete draws at the higher level
+  expect_warning({
+    ci_s <- confint(e_na, simultaneous = TRUE)
+  }, "values are present")
+
+  expect_equal(unname(ci_s),
                unname(simultaneous::simultaneous_ci(draws = draws,
+                                                    conf_level = .95 / (1 - prop_na),
                                                     quantile_type = 8)),
                ignore_attr = TRUE)
+
+  expect_true(all(ci_s[, 1L] <= ci[, 1L] & ci_s[, 2L] >= ci[, 2L]))
+
+  # Draws with infinite values are outside every band; no error or NA warning
+  e_inf <- unclass(e)
+  e_inf[na_rows, 2L] <- Inf
+  class(e_inf) <- class(e)
+
+  expect_no_warning(ci_inf <- confint(e_inf, simultaneous = TRUE))
+  expect_equal(unname(ci_inf), unname(ci_s), ignore_attr = TRUE)
+
+  # Too many NA draws give infinite bounds
+  e_many <- unclass(e)
+  is.na(e_many[1:20, 2L]) <- TRUE
+  class(e_many) <- class(e)
+
+  ci_many <- suppressWarnings(confint(e_many))
+  expect_identical(unname(ci_many[2L, ]), c(-Inf, Inf))
+  expect_true(all(is.finite(ci_many[1L, ])))
+
+  ci_many_s <- suppressWarnings(confint(e_many, simultaneous = TRUE))
+  expect_true(all(is.infinite(ci_many_s)))
 })

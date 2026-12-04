@@ -58,12 +58,11 @@ test_that("sim_apply() handles simulations that fail to produce estimates", {
     else coefs[c("treat", "age")]
   }
 
-  expect_warning({
-    expect_warning(e <- sim_apply(s, FUN, verbose = FALSE),
-                   "non-finite\\s+values")
-  }, "replaced\\s+by\\s+NA")
-
   is_na_row <- s$sim.coefs[, "treat"] > s$coefs["treat"]
+
+  expect_warning(e <- sim_apply(s, FUN, verbose = FALSE),
+                 sprintf("%s\\s+of\\s+%s\\s+simulated\\s+draws", sum(is_na_row), nrow(s$sim.coefs)))
+
   expect_true(any(is_na_row))
   expect_true(all(is.na(as.matrix(e)[is_na_row, ])))
   expect_equal(unname(as.matrix(e)[!is_na_row, ]),
@@ -83,7 +82,7 @@ test_that("sim_apply() handles simulations that fail to produce estimates", {
     else coefs["treat"]
   }
   expect_warning(sim_apply(s, FUN, verbose = FALSE),
-                 "non-finite values")
+                 "infinite\\s+values")
 })
 
 test_that("sim_apply() with custom coefficients requires a coefs argument", {
@@ -117,7 +116,7 @@ test_that("clarify_est methods work", {
   expect_identical(e[], e)
   expect_identical(names(e[2]), "E[Y(1)]")
   expect_identical(names(e["E[Y(1)]"]), "E[Y(1)]")
-  expect_error(e[1, 1], "can only by subset")
+  expect_error(e[1, 1], "can only be subset")
 
   # Ops
   d <- e[2] - e[1]
@@ -247,7 +246,7 @@ test_that("sim() and misim() check their arguments and print", {
   expect_error(sim(fit, n = 5, vcov = matrix(1:4, 2)),
                "square, symmetric")
   expect_error(sim(fit, n = 5, dist = "t(a)"),
-               "must be a number")
+               "must be a positive number")
   expect_error(sim(n = 5, vcov = diag(2)),
                "must be supplied when `fit` is not specified")
   expect_error(sim(coefs = 1:2, n = 5),
@@ -332,4 +331,81 @@ test_that("transform() and cbind() check their arguments", {
   e_other <- e
   attr(e_other, "sim_hash") <- "other"
   expect_error(cbind(e, e_other), "same .clarify_sim. object")
+})
+
+test_that("arithmetic with a vector applies one value per estimate", {
+  s <- make_methods_sim()
+
+  e <- sim_ame(s, "treat", verbose = FALSE)
+
+  r <- e - c(0, 1000)
+  expect_equal(unname(as.matrix(r)), unname(sweep(as.matrix(e), 2L, c(0, 1000))))
+  expect_equal(unname(coef(r)), unname(coef(e) - c(0, 1000)))
+
+  r <- c(1, 2) * e
+  expect_equal(unname(as.matrix(r)), unname(sweep(as.matrix(e), 2L, c(1, 2), "*")))
+  expect_equal(unname(coef(r)), unname(c(1, 2) * coef(e)))
+
+  # A scalar still applies to every estimate
+  expect_equal(unname(as.matrix(e + 1)), unname(as.matrix(e) + 1))
+
+  expect_error(e - c(1, 2, 3), "length 1 or equal to the number of estimated quantities")
+})
+
+test_that("summary() and confint() handle ties and missing draws", {
+  s <- make_methods_sim()
+
+  # Every draw equals the null value, so the p-value is 1
+  e <- sim_apply(s, function(coefs) c(a = 0, b = unname(coefs["treat"])), verbose = FALSE)
+  sm <- summary(e, null = 0)
+  expect_equal(unname(sm["a", "P-value"]), 1)
+  expect_true(all(sm[, "P-value"] <= 1))
+
+  # Wald inference is not possible with NA draws
+  FUN <- function(coefs) {
+    if (coefs["treat"] > s$coefs["treat"]) NULL
+    else coefs[c("treat", "age")]
+  }
+
+  e <- suppressWarnings(sim_apply(s, FUN, verbose = FALSE))
+
+  expect_error(confint(e, method = "wald"), "Wald-based inference cannot be used")
+  expect_error(summary(e, null = 0, method = "wald"), "Wald-based inference cannot be used")
+  expect_error(plot(e, method = "wald"), "Wald-based inference cannot be used")
+
+  # The NA warning is given once
+  w <- character()
+  withCallingHandlers(summary(e),
+                      warning = function(cnd) {
+                        w <<- c(w, conditionMessage(cnd))
+                        invokeRestart("muffleWarning")
+                      })
+  expect_length(w, 1L)
+})
+
+test_that("sim() gives informative errors for bad dimensions and degrees of freedom", {
+  mdata <- readRDS(test_path("fixtures", "mdata.rds"))
+
+  fit <- lm(re78 ~ treat + age + educ, data = mdata)
+
+  expect_error(sim(fit, n = 5, dist = "t(0)"), "must be a positive number")
+  expect_error(sim(fit, n = 5, dist = "t(-1)"), "must be a positive number")
+
+  expect_error(sim(fit, n = 5, coefs = c(1, 2, 3), vcov = "HC3"),
+               "computed using the argument supplied to `vcov`")
+  expect_error(sim(fit, n = 5, coefs = c(1, 2, 3)),
+               "must have length equal to the dimensions")
+})
+
+test_that("wrappers name themselves in errors when called through do.call()", {
+  s0 <- sim(coefs = c(a = 1), vcov = matrix(1), n = 3)
+
+  expect_error(do.call(sim_ame, list(s0, "a", verbose = FALSE)),
+               "`sim_ame\\(\\)` can only be used")
+  expect_error(do.call(sim_adrf, list(s0, "a", verbose = FALSE)),
+               "`sim_adrf\\(\\)` can only be used")
+  expect_error(do.call(sim_setx, list(s0, verbose = FALSE)),
+               "`sim_setx\\(\\)` can only be used")
+
+  expect_error(sim_ame(verbose = FALSE), "must be supplied")
 })

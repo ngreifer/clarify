@@ -3,7 +3,7 @@
 #' `summary()` tabulates the estimates and confidence intervals and (optionally) p-values from a `<clarify_est>` object. `confint()` computes confidence intervals. `plot()` plots the "posterior" distribution of estimates.
 #'
 #' @param object,x a `<clarify_est>` object; the output of a call to [sim_apply()] or its wrappers.
-#' @param parm a vector of the names or indices of the estimates to plot. If unspecified, all estimates will be displayed.
+#' @param parm a vector of the names or indices of the estimates to summarize, compute confidence intervals for, or plot. If unspecified, all estimates will be used.
 #' @param level the confidence level desired. Default is .95 for 95% confidence intervals.
 #' @param method the method used to compute p-values and confidence intervals. Can be `"wald"` to use a Normal approximation or `"quantile"` to use the simulated sampling distribution (default). See Details. Abbreviations allowed.
 #' @param null the values of the parameters under the null hypothesis for the p-value calculations. Should have length equal to the number of quantities estimated, or one, in which case it will be recycled, or it can be a named vector with just the names of quantities for which null values are to be set. Set values to `NA` to omit p-values for those quantities. When all values are `NA`, the default, no p-values are produced.
@@ -23,11 +23,15 @@
 #' @details
 #' `summary()` uses the estimates computed from the original model as its estimates and uses the simulated parameters for inference only, in line with the recommendations of Rainey (2023).
 #'
-#' When `method = "wald"`, the standard deviation of the simulation estimates is used as the standard error, which is used in the z-statistics and the confidence intervals. The p-values and confidence intervals are valid only when the sampling distribution of the resulting statistic is normal (which can be assessed using `plot()`). When `method = "quantile"`, the confidence interval is calculated using the quantiles of the simulation estimates corresponding to `level`, and the p-value is calculated as twice the proportion of simulation estimates less than or greater than `null`, whichever is smaller; this is equivalent to inverting the confidence interval but is only truly valid when the true sampling distribution is only a location shift from the sampling distribution under the null hypothesis and should therefore be interpreted with caution. Using `"method = "quantile"` (the default) is recommended because the confidence intervals will be valid even if the sampling distribution is not Normally distributed. The precision of the p-values and confidence intervals depends on the number of simulations requested (the value of `n` supplied to [sim()]).
+#' When `method = "wald"`, the standard deviation of the simulation estimates is used as the standard error, which is used in the z-statistics and the confidence intervals. The p-values and confidence intervals are valid only when the sampling distribution of the resulting statistic is normal (which can be assessed using `plot()`). When `method = "quantile"`, the confidence interval is calculated using the quantiles of the simulation estimates corresponding to `level`, and the p-value is calculated as twice the proportion of simulation estimates less than or greater than `null`, whichever is smaller; this is equivalent to inverting the confidence interval but is only truly valid when the true sampling distribution is only a location shift from the sampling distribution under the null hypothesis and should therefore be interpreted with caution. Using `method = "quantile"` (the default) is recommended because the confidence intervals will be valid even if the sampling distribution is not Normally distributed. The precision of the p-values and confidence intervals depends on the number of simulations requested (the value of `n` supplied to [sim()]).
 #'
-#' When `simultaneous = TRUE`, confidence intervals and p-values are adjusted to account for multiple comparisons using the "sup-t" confidence region and its inversion. The sup-t confidence region is the smallest rectangular region that ensures simultaneous coverage of all parameters at the desired confidence level. It is found by adjusting the nominal confidence level until a new level is found that, when simultaneously applied to all estimates, yields intervals that contain all estimates with rates equal to the original level. Unlike some other adjustments for multiple comparisons (e.g., Holm, Bonferroni, Benjamini-Hochberg), this method takes into account the joint distribution of the estimates, often yielding narrower regions that are less conservative (but still valid). P-values are found by finding the level of the narrowest band that guarantees simultaneous coverage while containing the null value of the given parameter; they are never smaller than the corresponding pointwise p-values. When `method = "quantile"`, the Bayesian algorithm described by Montiel Olea and Plagborg-Møller (2019) is used with the simulated estimates; when `method = "wald"`, the critical value is computed from the multivariate normal distribution with the covariance matrix of the simulated estimates. These computations are performed by [simultaneous::simultaneous_ci()] and [simultaneous::calibrate_p_value()]. Simulations that yield `NA` for any of the estimates are dropped when computing simultaneous confidence intervals and p-values.
+#' When `simultaneous = TRUE`, confidence intervals and p-values are adjusted to account for multiple comparisons using the "sup-t" confidence region and its inversion. The sup-t confidence region is the smallest rectangular region that ensures simultaneous coverage of all parameters at the desired confidence level. It is found by adjusting the nominal confidence level until a new level is found that, when simultaneously applied to all estimates, yields intervals that contain all estimates with rates equal to the original level. Unlike some other adjustments for multiple comparisons (e.g., Holm, Bonferroni, Benjamini-Hochberg), this method takes into account the joint distribution of the estimates, often yielding narrower regions that are less conservative (but still valid). P-values are found by finding the level of the narrowest band that guarantees simultaneous coverage while containing the null value of the given parameter; they are never smaller than the corresponding pointwise p-values. When `method = "quantile"`, the Bayesian algorithm described by Montiel Olea and Plagborg-Møller (2019) is used with the simulated estimates; when `method = "wald"`, the critical value is computed from the multivariate normal distribution with the covariance matrix of the simulated estimates. These computations are performed by [simultaneous::simultaneous_ci()] and [simultaneous::calibrate_p_value()].
 #'
-#' The plots are produced using [ggplot2::geom_density()] and can be customized with \pkg{ggplot2} functions. When `reference = TRUE`, a reference Normal distribution is produced using the empirical mean and standard deviation of the simulated values. A blue references line is plotted at the median of the simulated values. For Wald-based inference to be valid, the reference distribution should overlap with the empirical distribution, in which case the quantile-based and Wald-based intervals should be similar. For quantile-based inference to be valid, the median of the estimates should overlap with the estimated value; this is a necessary but not sufficient condition, though.
+#' ## Missing and infinite values
+#'
+#' Simulations that yield `NA` for an estimate (e.g., because `FUN` in [sim_apply()] failed for some simulated coefficients) cannot simply be dropped, because such failures usually occur in extreme parts of the sampling distribution, and dropping them would make the intervals too narrow. Instead, with `method = "quantile"`, these draws are treated conservatively, as if they fell outside the confidence intervals: the intervals are computed from the remaining draws at a level high enough that they cover a proportion `level` of all draws wherever the `NA` draws lie, and each `NA` draw is counted as more extreme than the null value in computing p-values. When the `NA` draws are too many for this to be possible (e.g., more than 5% of the draws for a 95% interval), the bounds are infinite. For simultaneous inference, a draw with an `NA` value for any estimate is treated this way for all of them. A warning is given whenever `NA` draws are present. Infinite values are kept as they are; they lie in the tails of the distribution, so quantile intervals and p-values account for them directly, and in simultaneous inference they fall outside every band. With `method = "wald"`, an error is thrown when there are `NA` or infinite values among the estimates, because the standard error cannot be computed.
+#'
+#' The plots are produced using [ggplot2::geom_density()] and can be customized with \pkg{ggplot2} functions. When `reference = TRUE`, a reference Normal distribution is produced using the empirical mean and standard deviation of the simulated values. A red reference line is plotted at the mean of the simulated values and a blue reference line at their median. For Wald-based inference to be valid, the reference distribution should overlap with the empirical distribution, in which case the quantile-based and Wald-based intervals should be similar. For quantile-based inference to be valid, the median of the estimates should overlap with the estimated value; this is a necessary but not sufficient condition, though.
 #'
 #' @seealso
 #' * [sim_apply()] for applying a function to each set of simulated coefficients
@@ -40,7 +44,7 @@
 #' @examplesIf rlang::is_installed("MatchIt")
 #' data("lalonde", package = "MatchIt")
 #' fit <- glm(I(re78 > 0) ~ treat + age + race + nodegree + re74,
-#'           data = lalonde)
+#'            data = lalonde, family = binomial)
 #'
 #' s <- sim(fit, n = 100)
 #'
@@ -61,7 +65,7 @@
 #' # Same tests using normal approximation and alternate
 #' # syntax for `null`
 #' summary(est, null = c(NA, NA, 0, 1),
-#'         normal = TRUE)
+#'         method = "wald")
 #'
 #' # Plot the RD and RR with a reference distribution
 #' plot(est, parm = c("RD", "RR"), reference = TRUE,
@@ -100,11 +104,6 @@ summary.clarify_est <- function(object,
 
   test <- !all(is.na(null))
 
-  nas <- anyNA(object[parm])
-  if (nas) {
-    arg::wrn("{.val {NA}} values are present among the estimates")
-  }
-
   ans <- cbind(Estimate = original_est[parm],
                confint(object, parm = parm, level = level,
                        method = method, simultaneous = simultaneous))
@@ -114,36 +113,36 @@ summary.clarify_est <- function(object,
     object <- drop_sim_class(object)
 
     if (method == "quantile") {
-      ns <- {
-        if (nas) colSums(!is.na(object[, parm, drop = FALSE]))
-        else rep.int(nrow(object), length(parm))
-      }
-
-      p <- vapply(seq_along(parm), function(i) {
-        if (is.na(null[i])) {
-          return(NA_real_)
-        }
-
-        x <- object[, parm[i]]
-        2 * min(sum(x <= null[i], na.rm = nas),
-                sum(x >= null[i], na.rm = nas)) / ns[i]
-      }, numeric(1L))
-
       if (simultaneous && length(parm) > 1L) {
+        # Calibrate using the draws that are finite for all estimates, then
+        # count each remaining draw as falling outside every band
+        simul <- .simul_draws(object, parm)
+
+        p <- vapply(seq_along(parm), function(i) {
+          .quantile_p(simul$draws[, i], null[i])
+        }, numeric(1L))
+
         p <- simultaneous::calibrate_p_value(p,
-                                             draws = .simul_draws(object, parm),
+                                             draws = simul$draws,
                                              method = "perc",
                                              quantile_type = 8)
+
+        p <- p + simul$prop_incomplete * (1 - p)
+      }
+      else {
+        p <- vapply(seq_along(parm), function(i) {
+          .quantile_p(object[, parm[i]], null[i])
+        }, numeric(1L))
       }
     }
     else if (method == "wald") {
-      se <- apply(object[, parm, drop = FALSE], 2L, sd, na.rm = TRUE)
+      se <- apply(object[, parm, drop = FALSE], 2L, sd)
       z <- (original_est[parm] - null) / se
       p <- 2 * pnorm(abs(z), lower.tail = FALSE)
 
       if (simultaneous && length(parm) > 1L) {
         p <- simultaneous::calibrate_p_value(p,
-                                             vcov = cov(.simul_draws(object, parm)),
+                                             vcov = cov(.simul_draws(object, parm)$draws),
                                              method = "wald")
       }
     }
@@ -209,25 +208,46 @@ confint.clarify_est <- function(object,
   ci <- array(NA_real_, dim = c(length(parm), 2L),
               dimnames = list(est_names, pct))
 
-  nas <- anyNA(object[parm])
+  x <- drop_sim_class(object)[, parm, drop = FALSE]
+
+  nas <- anyNA(x)
+
+  if (method == "wald" && !all(is.finite(x))) {
+    arg::err(c("Wald-based inference cannot be used when there are {.val {NA}} or infinite values among the estimates.",
+               i = 'Use {.code method = "quantile"}, which treats {.val {NA}} values conservatively.'))
+  }
+
   if (nas) {
-    arg::wrn("{.val {NA}} values are present among the estimates")
+    na_draws <- sum(rowSums(is.na(x)) > 0L)
+
+    pct <- paste0(signif(100 * na_draws / nrow(x), 2L), "%")
+
+    arg::wrn("{.val {NA}} values are present in {na_draws} of {nrow(x)} simulated draws ({pct}) for the requested estimates. Confidence intervals and p-values treat these draws conservatively, as if they fell outside the intervals")
   }
 
   simultaneous <- simultaneous && length(parm) > 1L && level > 0
 
   if (method == "quantile") {
     if (simultaneous) {
-      ci[] <- simultaneous::simultaneous_ci(draws = .simul_draws(object, parm),
-                                            conf_level = level,
-                                            method = "perc",
-                                            quantile_type = 8)
+      # Calibrate using the draws that are finite for all estimates at a level
+      # high enough that the band covers `level` of all draws even if every
+      # remaining draw falls outside it
+      simul <- .simul_draws(object, parm)
+
+      level_complete <- level / (1 - simul$prop_incomplete)
+
+      if (level_complete >= 1) {
+        ci[] <- rep(c(-Inf, Inf), each = length(parm))
+      }
+      else {
+        ci[] <- simultaneous::simultaneous_ci(draws = simul$draws,
+                                              conf_level = level_complete,
+                                              method = "perc",
+                                              quantile_type = 8)
+      }
     }
     else {
-      object <- drop_sim_class(object)
-
-      ci[] <- t(apply(object[, parm, drop = FALSE], 2L, quantile, probs = a,
-                      na.rm = nas, type = 8, names = FALSE))
+      ci[] <- t(apply(x, 2L, .quantile_ci, level = level))
     }
   }
   else if (method == "wald") {
@@ -235,12 +255,12 @@ confint.clarify_est <- function(object,
 
     if (simultaneous) {
       ci[] <- simultaneous::simultaneous_ci(cf[parm],
-                                            vcov = cov(.simul_draws(object, parm)),
+                                            vcov = cov(x),
                                             conf_level = level,
                                             method = "wald")
     }
     else {
-      ses <- sqrt(diag(vcov(object)))[parm]
+      ses <- apply(x, 2L, sd)
 
       fac <- qnorm(a)
       ci[] <- cf[parm] + outer(ses, fac, "*")
@@ -283,20 +303,58 @@ vcov.clarify_est <- function(object, ...) {
   cov(drop_sim_class(object))
 }
 
-# The draws of the estimates in `parm` used for simultaneous inference, which
-# requires finite draws; draws with any NA values are dropped
+# The draws of the estimates in `parm` that are finite for all estimates,
+# which simultaneous inference requires, and the proportion of draws that are
+# not. Draws with an infinite value fall outside every finite band; draws with
+# an `NA` value are assumed to, which is conservative
 .simul_draws <- function(object, parm) {
   x <- drop_sim_class(object)[, parm, drop = FALSE]
 
-  x <- x[rowSums(is.na(x)) == 0L, , drop = FALSE]
+  complete <- rowSums(!is.finite(x)) == 0L
 
-  if (any(is.infinite(x))) {
-    arg::err("simultaneous inference cannot be used when there are infinite values among the estimates")
+  if (sum(complete) < 2L) {
+    arg::err("simultaneous inference requires at least two simulated draws with finite values for all estimates")
   }
 
-  if (nrow(x) < 2L) {
-    arg::err("simultaneous inference requires at least two simulated values with no {.val {NA}} values")
+  list(draws = x[complete, , drop = FALSE],
+       prop_incomplete = 1 - mean(complete))
+}
+
+# Equal-tailed quantile interval that treats `NA` draws as falling outside
+# it: the interval is computed from the other draws at a level high enough
+# that it covers `level` of all draws wherever the `NA` draws lie. With no
+# `NA` draws, this is the usual quantile interval
+.quantile_ci <- function(x, level) {
+  ok <- !is.na(x)
+
+  level_ok <- level / mean(ok)
+
+  if (level_ok >= 1) {
+    return(c(-Inf, Inf))
   }
 
-  x
+  a <- (1 - level_ok) / 2
+
+  quantile(x[ok], probs = c(a, 1 - a), type = 8, names = FALSE)
+}
+
+# Two-sided quantile p-value matching the inversion of `.quantile_ci()`: the
+# p-value from the other draws, with each `NA` draw counted as more extreme
+# than the null value
+.quantile_p <- function(x, null) {
+  if (is.na(null)) {
+    return(NA_real_)
+  }
+
+  ok <- !is.na(x)
+
+  if (!any(ok)) {
+    return(1)
+  }
+
+  x <- x[ok]
+
+  p <- min(1, 2 * min(sum(x <= null), sum(x >= null)) / length(x))
+
+  p + (1 - mean(ok)) * (1 - p)
 }

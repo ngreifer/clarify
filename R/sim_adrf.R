@@ -1,28 +1,28 @@
 #' Compute an average dose-response function
 #'
-#' `sim_adrf()` is a wrapper for [sim_apply()] that computes average dose-response functions (ADRFs) and average marginal effect functions (AMEFs). An ADRF describes the relationship between values a focal variable can take and the expected value of the outcome were all units to be given each value of the variable. An AMEF describes the relationship between values a focal variable can take and the derivative of ADRF at each value.
+#' `sim_adrf()` is a wrapper for [sim_apply()] that computes average dose-response functions (ADRFs) and average marginal effect functions (AMEFs). An ADRF describes the relationship between values a focal variable can take and the expected value of the outcome were all units to be given each value of the variable. An AMEF describes the relationship between values a focal variable can take and the derivative of the ADRF at each value.
 #'
 #' @inheritParams sim_apply
 #' @param var the name of a variable for which the ADRF or AMEF is to be computed. This variable must be present in the model supplied to `sim()` and must be a numeric variable taking on more than two unique values.
 #' @param subset optional; a vector used to subset the data used to compute the ADRF or AMEF. This will be evaluated within the original dataset used to fit the model using [subset()], so nonstandard evaluation is allowed.
 #' @param by a one-sided formula or character vector containing the names of variables for which to stratify the estimates. Each quantity will be computed within each level of the complete cross of the variables specified in `by`. The subgroups are ordered by the first variable in `by`, then by the second, and so on, using the order of the levels of each variable (e.g., the order of a factor's levels or of a numeric variable's values). The variables cannot contain missing values.
 #' @param contrast a string naming the type of quantity to be produced: `"adrf"` for the ADRF (the default) or `"amef"` for the AMEF.
-#' @param at the levels of the variable named in `var` at which to evaluate the ADRF or AMEF. Should be a vector of numeric values corresponding to possible levels of `var`. If `NULL`, will be set to a range from slightly below the lowest observed value of `var` to slightly above the largest value.
+#' @param at the levels of the variable named in `var` at which to evaluate the ADRF or AMEF. Should be a vector of numeric values corresponding to possible levels of `var`. If `NULL`, will be set to `n` equally spaced values from the lowest to the highest observed value of `var`.
 #' @param n when `at = NULL`, the number of points to evaluate the ADRF or AMEF. Default is 21. Ignored when `at` is not `NULL`.
 #' @param outcome a string containing the name of the outcome or outcome level for multivariate (multiple outcomes) or multi-category outcomes. Ignored for univariate (single outcome) and binary outcomes.
-#' @param type a string containing the type of predicted values (e.g., the link or the response). Passed to [marginaleffects::get_predict()] and eventually to `predict()` in most cases. The default and allowable option depend on the type of model supplied, but almost always corresponds to the response scale (e.g., predicted probabilities for binomial models).
+#' @param type a string containing the type of predicted values (e.g., the link or the response). Passed to [marginaleffects::get_predict()] and eventually to `predict()` in most cases. The default and allowable options depend on the type of model supplied, but almost always corresponds to the response scale (e.g., predicted probabilities for binomial models).
 #' @param eps when `contrast = "amef"`, the value by which to shift the value of `var` to approximate the derivative. See Details.
 #' @param \dots additional arguments passed to [marginaleffects::get_predict()] (and eventually to `predict()`) to compute predictions.
 #'
 #' @details
-#' The ADRF is composed of average marginal means across levels of the focal predictor. For each level of the focal predictor, predicted values of the outcome are computed after setting the value of the predictor to that level, and those values of the outcome are averaged across all units in the sample to arrive at an average marginal mean. Thus, the ADRF represent the relationship between the "dose" (i.e., the level of the focal predictor) and the average "response" (i.e., the outcome variable). It is the continuous analog to the average marginal effect computed for a binary predictor, e.g., using [sim_ame()]. Although inference can be at each level of the predictor or between two levels of the predictor, typically a plot of the ADRF is the most useful relevant quantity. These can be requested using [plot.clarify_adrf()].
+#' The ADRF is composed of average marginal means across levels of the focal predictor. For each level of the focal predictor, predicted values of the outcome are computed after setting the value of the predictor to that level, and those values of the outcome are averaged across all units in the sample to arrive at an average marginal mean. Thus, the ADRF represents the relationship between the "dose" (i.e., the level of the focal predictor) and the average "response" (i.e., the outcome variable). It is the continuous analog to the average marginal effect computed for a binary predictor, e.g., using [sim_ame()]. Although inference can be at each level of the predictor or between two levels of the predictor, typically a plot of the ADRF is the most useful relevant quantity. These can be requested using [plot.clarify_adrf()].
 #'
-#' The AMEF is the derivative of the ADRF; if we call the derivative of the ADRF at each point a "treatment effect" (i.e., the rate at which the outcome changes corresponding to a small change in the predictor, or "treatment"), the AMEF is a function that relates the size of the treatment effect to the level of the treatment. The shape of the AMEF is usually of less importance than the value of the AMEF at each level of the predictor, which corresponds to the size of the treatment effect at the corresponding level. The AMEF is computed by computing the ADRF at each level of the focal predictor specified in `at`, shifting the predictor value by a tiny amount (control by `eps`), and computing the ratio of the change in the outcome to the shift, then averaging this value across all units. This quantity is related the the average marginal effect of a continuous predictor as computed by [sim_ame()], but rather than average these treatment effects across all observed levels of the treatment, the AMEF is a function evaluated at each possible level of the treatment. The "tiny amount" used is `eps` times the standard deviation of `var`.
+#' The AMEF is the derivative of the ADRF; if we call the derivative of the ADRF at each point a "treatment effect" (i.e., the rate at which the outcome changes corresponding to a small change in the predictor, or "treatment"), the AMEF is a function that relates the size of the treatment effect to the level of the treatment. The shape of the AMEF is usually of less importance than the value of the AMEF at each level of the predictor, which corresponds to the size of the treatment effect at the corresponding level. The AMEF is computed by computing the ADRF at each level of the focal predictor specified in `at`, shifting the predictor value by a tiny amount (controlled by `eps`), and computing the ratio of the change in the outcome to the shift, then averaging this value across all units. This quantity is related to the average marginal effect of a continuous predictor as computed by [sim_ame()], but rather than average these treatment effects across all observed levels of the treatment, the AMEF is a function evaluated at each possible level of the treatment. The "tiny amount" used is `eps` times the standard deviation of `var`.
 #'
 #' Note that inference on the computed quantities treats the other variables in the model as fixed; that is, it only accounts for model-based uncertainty, not uncertainty due to sampling.
 #'
 #' @returns
-#' A `<clarify_adrf>` object, which inherits from `<clarify_est>` and is similar to the output of `sim_apply()`, with the additional attributes `"var"` containing the variable named in `var`, `"by"` containing the names of the variables specified in `by` (if any), `"at"` containing values at which the ADRF or AMEF is evaluated, `"contrast"` containing the argument supplied to `contrast`, `"response"` containing the name of the outcome, `"family"` containing the family of the model (if one can be extracted with [insight::get_family()]), and `"type"` containing the argument supplied to `type`. When `by` is specified, the attribute `"by_grid"` contains a data frame with a row for each subgroup and a column for each variable in `by`, with each variable keeping its original type (e.g., factor levels are retained), and the attribute `"by_id"` contains, for each estimate, the row of `"by_grid"` corresponding to the subgroup in which it was computed. These allow the subgroups to be identified without parsing the names of the estimates. For an ADRF, the average marginal means will be named `E[Y({v})]`, where `{v}` is replaced with the values in `at`. For an AMEF, the average marginal effects will be named `dY/d({x})|{a}` where `{x}` is replaced with `var` and `{a}` is replaced by the values in `at`.
+#' A `<clarify_adrf>` object, which inherits from `<clarify_est>` and is similar to the output of `sim_apply()`, with the additional attributes `"var"` containing the variable named in `var`, `"by"` containing the names of the variables specified in `by` (if any), `"at"` containing values at which the ADRF or AMEF is evaluated, `"contrast"` containing the argument supplied to `contrast`, `"response"` containing the name of the outcome, `"family"` containing the family of the model (if one can be extracted with [insight::get_family()]), and `"type"` containing the argument supplied to `type`. When `by` is specified, the attribute `"by_grid"` contains a data frame with a row for each subgroup and a column for each variable in `by`, with each variable keeping its original type (e.g., factor levels are retained), and the attribute `"by_id"` contains, for each estimate, the row of `"by_grid"` corresponding to the subgroup in which it was computed. These allow the subgroups to be identified without parsing the names of the estimates. For an ADRF, the average marginal means will be named `E[Y({v})]`, where `{v}` is replaced with the values in `at`. For an AMEF, the average marginal effects will be named `E[dY/d({x})|{a}]` where `{x}` is replaced with `var` and `{a}` is replaced by the values in `at`. When `by` is specified, the subgroup is added to the names, e.g., `E[Y({v})|{b}]` and `E[dY/d({x})|{a},{b}]`, where `{b}` is a comma-separated list of the values of the `by` variables.
 #'
 #' @seealso
 #' * [plot.clarify_adrf()] for plotting the ADRF or AMEF.
@@ -83,7 +83,7 @@ sim_adrf <- function(sim,
                      cl = NULL,
                      ...) {
 
-  check_sim_apply_wrapper_ready(sim)
+  check_sim_apply_wrapper_ready(sim, "sim_adrf")
 
   if (missing(var)) {
     arg::err("{.arg var} must be supplied, identifying the focal variable")
@@ -130,7 +130,7 @@ sim_adrf <- function(sim,
 
   index.sub <- substitute(subset)
   sim$fit <- .attach_pred_data_to_fit(sim$fit, by = by, index.sub = index.sub,
-                                      is_fitlist = is_misim)
+                                      env = parent.frame(), is_fitlist = is_misim)
 
   if (is_not_null(by)) {
     by_grid <- .get_by_grid_from_fit(sim$fit)
@@ -276,23 +276,29 @@ sim_adrf <- function(sim,
         ind <- seq_len(nrow(dat))
         dat2 <- dat[c(ind, ind), , drop = FALSE]
 
-        unlist(lapply(seq_len(n_by), function(b) {
-          in_b <- by_var == b
+        in_b <- lapply(seq_len(n_by), function(b) which(by_var == b))
 
-          vapply(at, function(x) {
-            dat2[[var]][ind] <- x - eps / 2
-            dat2[[var]][-ind] <- x + eps / 2
+        # Predict once for each value of `at`, then average within each
+        # subgroup; rows are subgroups and columns are values of `at`
+        amef <- vapply(at, function(x) {
+          dat2[[var]][ind] <- x - eps / 2
+          dat2[[var]][-ind] <- x + eps / 2
 
-            p <- clarify_predict(fit, newdata = dat2, group = outcome, type = type, ...) |>
-              .get_p()
+          p <- clarify_predict(fit, newdata = dat2, group = outcome, type = type, ...) |>
+            .get_p()
 
-            m0 <- mean(p[ind][in_b])
-            m1 <- mean(p[-ind][in_b])
+          p0 <- p[ind]
+          p1 <- p[-ind]
 
-            (m1 - m0) / eps
+          vapply(in_b, function(in_b_i) {
+            (mean(p1[in_b_i]) - mean(p0[in_b_i])) / eps
           }, numeric(1L))
-        }))
+        }, numeric(n_by))
 
+        # Subgroup-major order, matching the names below
+        matrix(amef, nrow = n_by) |>
+          t() |>
+          as.vector()
       }
 
       out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)

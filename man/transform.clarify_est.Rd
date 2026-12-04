@@ -17,13 +17,13 @@
 \item{deparse.level}{ignored.}
 }
 \value{
-A \verb{<clarify_est>} object, either with new columns added (when using \code{transform()}) or combining two \verb{<clarify_est>} objects. Note that any type attributes corresponding to the \code{sim_apply()} wrapper used (e.g., \code{sim_ame()}) is lost when using either function. This can affect any helper functions (e.g., \code{plot()}) designed to work with the output of specific wrappers.
+A \verb{<clarify_est>} object, either with new columns added (when using \code{transform()}) or combining the supplied \verb{<clarify_est>} objects. Note that any attributes corresponding to the \code{sim_apply()} wrapper used (e.g., \code{sim_ame()}) are lost when using \code{cbind()} or when \code{transform()} adds a new quantity; they are kept when \code{transform()} only modifies or removes existing quantities. This can affect any helper functions (e.g., \code{plot()}) designed to work with the output of specific wrappers.
 }
 \description{
-\code{transform()} modifies a \verb{<clarify_est>} object by allowing for the calculation of new quantities from the existing quantities without re-simulating them. \code{cbind()} binds two \verb{<clarify_est>} objects together.
+\code{transform()} modifies a \verb{<clarify_est>} object by allowing for the calculation of new quantities from the existing quantities without re-simulating them. \code{cbind()} binds \verb{<clarify_est>} objects together.
 }
 \details{
-For \code{transform()}, the expression on the right side of the \code{=} should use the names of the existing quantities (e.g., \code{`E[Y(1)]` - `E[Y(1)]`}), with \verb{`} appropriately included when the quantity name include parentheses or brackets. Alternatively, it can use indexes prefixed by \code{.b}, e.g., \code{.b2 - .b1}, to refer to the corresponding quantity by position. This can aid in computing derived quantities of quantities with complicated names. (Note that if a quantity is named something like \code{.b1}, it will need to be referred to by position rather than name, as the position-based label takes precedence). See examples. Setting an existing value to \code{NULL} will remove that quantity from the object.
+For \code{transform()}, the expression on the right side of the \code{=} should use the names of the existing quantities (e.g., \code{`E[Y(1)]` - `E[Y(0)]`}), with \verb{`} appropriately included when the quantity name includes parentheses or brackets. Alternatively, it can use indexes prefixed by \code{.b}, e.g., \code{.b2 - .b1}, to refer to the corresponding quantity by position. This can aid in computing derived quantities of quantities with complicated names. (Note that if a quantity is named something like \code{.b1}, it will need to be referred to by position rather than name, as the position-based label takes precedence). See examples. Setting an existing value to \code{NULL} will remove that quantity from the object.
 
 \code{cbind()} does not rename the quantities or check for uniqueness of the names, so it is important to rename them yourself prior to combining the objects.
 }

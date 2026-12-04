@@ -57,8 +57,8 @@ check_coefs_vcov_length <- function(vcov, coefs, vcov_supplied, coef_supplied) {
       if (vcov_supplied == "null") {
         arg::err("the covariance matrix extracted from the model has dimensions different from the number of coefficients extracted from the model. You may need to supply your own function to extract one or both of these")
       }
-      if (vcov_supplied == "fun") {
-        arg::err("the output of the function supplied to {.arg vcov} must have dimensions equal to the number of coefficients extracted from the model ({length(coefs)})")
+      if (vcov_supplied == "marginaleffects_code") {
+        arg::err("the covariance matrix computed using the argument supplied to {.arg vcov} must have dimensions equal to the number of coefficients extracted from the model ({length(coefs)})")
       }
       if (vcov_supplied == "num") {
         arg::err("when supplied as a matrix, {.arg vcov} must have dimensions equal to the number of coefficients extracted from the model ({length(coefs)})")
@@ -68,8 +68,8 @@ check_coefs_vcov_length <- function(vcov, coefs, vcov_supplied, coef_supplied) {
       if (vcov_supplied == "null") {
         arg::err("the output of the function supplied to {.arg coefs} must have length equal to the dimensions of the covariance matrix extracted from the model ({nrow(vcov)})")
       }
-      if (vcov_supplied == "fun") {
-        arg::err("the output of the function supplied to {.arg vcov} must have dimensions equal to the length of the output of the function supplied to {.arg coefs} ({length(coefs)})")
+      if (vcov_supplied == "marginaleffects_code") {
+        arg::err("the covariance matrix computed using the argument supplied to {.arg vcov} must have dimensions equal to the length of the output of the function supplied to {.arg coefs} ({length(coefs)})")
       }
       if (vcov_supplied == "num") {
         arg::err("when supplied as a matrix, {.arg vcov} must have dimensions equal to the length of the output of the function supplied to {.arg coefs} ({length(coefs)})")
@@ -79,8 +79,8 @@ check_coefs_vcov_length <- function(vcov, coefs, vcov_supplied, coef_supplied) {
       if (vcov_supplied == "null") {
         arg::err("the coefficient vector supplied to {.arg coefs} must have length equal to the dimensions of the covariance matrix extracted from the model ({nrow(vcov)})")
       }
-      if (vcov_supplied == "fun") {
-        arg::err("the output of the function supplied to {.arg vcov} must have dimensions equal to the length of the coefficient vector supplied to {.arg coefs} ({length(coefs)})")
+      if (vcov_supplied == "marginaleffects_code") {
+        arg::err("the covariance matrix computed using the argument supplied to {.arg vcov} must have dimensions equal to the length of the coefficient vector supplied to {.arg coefs} ({length(coefs)})")
       }
       if (vcov_supplied == "num") {
         arg::err("when supplied as a matrix, {.arg vcov} must have dimensions equal to the length of the coefficient vector supplied to {.arg coefs} ({length(coefs)})")
@@ -102,9 +102,9 @@ check_coefs_vcov_length_mi <- function(vcov, coefs, vcov_supplied, coef_supplied
 
   if (length(unique(lapply(vcov, dim))) > 1L) {
     switch(
-      coef_supplied,
+      vcov_supplied,
       "null" = arg::err("the covariance matrices extracted from the models must all have the same dimensions"),
-      "fun" = arg::err("the covariance matrices returned by the function supplied to {.arg vcov} must all have the same dimensions"),
+      "marginaleffects_code" = arg::err("the covariance matrices computed using the argument supplied to {.arg vcov} must all have the same dimensions"),
       "num" = arg::err("the covariance matrices supplied to {.arg vcov} must all have the same dimensions")
     )
   }
@@ -125,8 +125,8 @@ check_coefs_vcov_length_mi <- function(vcov, coefs, vcov_supplied, coef_supplied
       if (vcov_supplied == "null") {
         arg::err("in {in.imps}, the covariance matrix extracted from the model has dimensions different from the number of coefficients extracted from the model. You may need to supply your own function to extract one or both of these")
       }
-      else if (vcov_supplied == "fun") {
-        arg::err("in {in.imps}, the output of the function supplied to {.arg vcov} must have dimensions equal to the number of coefficients extracted from the model ({length(coefs[[1L]])})")
+      else if (vcov_supplied == "marginaleffects_code") {
+        arg::err("in {in.imps}, the covariance matrix computed using the argument supplied to {.arg vcov} must have dimensions equal to the number of coefficients extracted from the model ({length(coefs[[1L]])})")
       }
       else if (vcov_supplied == "num") {
         arg::err("in {in.imps}, {.arg vcov} must have dimensions equal to the number of coefficients extracted from the model ({length(coefs[[1L]])}) when supplied as a matrix or list of matrices")
@@ -136,8 +136,8 @@ check_coefs_vcov_length_mi <- function(vcov, coefs, vcov_supplied, coef_supplied
       if (vcov_supplied == "null") {
         arg::err("in {in.imps}, the output of the function supplied to {.arg coefs} must have length equal to the dimensions of the covariance matrix extracted from the model ({nrow(vcov[[1L]])})")
       }
-      else if (vcov_supplied == "fun") {
-        arg::err("in {in.imps}, the output of the function supplied to {.arg vcov} must have dimensions equal to the length of the output of the function supplied to {.arg coefs} ({length(coefs[[1L]])})")
+      else if (vcov_supplied == "marginaleffects_code") {
+        arg::err("in {in.imps}, the covariance matrix computed using the argument supplied to {.arg vcov} must have dimensions equal to the length of the output of the function supplied to {.arg coefs} ({length(coefs[[1L]])})")
       }
       else if (vcov_supplied == "num") {
         arg::err("in {in.imps}, {.arg vcov} must have dimensions equal to the length of the output of the function supplied to {.arg coefs} ({length(coefs[[1L]])}) when supplied as a matrix or list of matrices")
@@ -147,8 +147,8 @@ check_coefs_vcov_length_mi <- function(vcov, coefs, vcov_supplied, coef_supplied
       if (vcov_supplied == "null") {
         arg::err("in {in.imps}, the coefficient vector supplied to {.arg coefs} must have length equal to the dimensions of the covariance matrix extracted from the model ({nrow(vcov[[1L]])})")
       }
-      else if (vcov_supplied == "fun") {
-        arg::err("in {in.imps}, the output of the function supplied to {.arg vcov} must have dimensions equal to the length of the coefficient vector supplied to {.arg coefs} ({length(coefs[[1L]])})")
+      else if (vcov_supplied == "marginaleffects_code") {
+        arg::err("in {in.imps}, the covariance matrix computed using the argument supplied to {.arg vcov} must have dimensions equal to the length of the coefficient vector supplied to {.arg coefs} ({length(coefs[[1L]])})")
       }
       else if (vcov_supplied == "num") {
         arg::err("in {in.imps}, {.arg vcov} must have dimensions equal to the length of the coefficient vector supplied to {.arg coefs} ({length(coefs[[1L]])}) when supplied as a matrix or list of matrices")
@@ -172,9 +172,6 @@ check_ests.list <- function(est, test) {
   l0 <- which(l == 0L)
 
   if (is_not_null(l0)) {
-    arg::wrn("some simulations produced no estimates; these estimates have been replaced by {.val {NA}}",
-             immediate = FALSE)
-
     est[l0] <- lapply(l0, function(i) {
       rep.int(NA_real_, length(test))
     })
@@ -190,13 +187,21 @@ check_ests.list <- function(est, test) {
 }
 
 check_ests <- function(ests) {
-  non_finites <- which(!is.finite(ests))
-  if (length(non_finites) == length(ests)) {
+  if (!any(is.finite(ests))) {
     arg::err("no finite estimates were produced")
   }
 
-  if (is_not_null(non_finites)) {
-    arg::wrn("some non-finite values were found among the estimates, which can invalidate inferences",
+  na_draws <- sum(rowSums(is.na(ests)) > 0L)
+
+  if (na_draws > 0L) {
+    pct <- paste0(signif(100 * na_draws / nrow(ests), 2L), "%")
+
+    arg::wrn("{na_draws} of {nrow(ests)} simulated draws ({pct}) produced no estimate or {.val {NA}} for at least one quantity. Quantile-based inference will treat these draws conservatively, and Wald-based inference will not be available for the affected quantities",
+             immediate = FALSE)
+  }
+
+  if (any(is.infinite(ests))) {
+    arg::wrn("some infinite values were found among the estimates. Wald-based inference will not be available for the affected quantities",
              immediate = FALSE)
   }
 }
@@ -297,11 +302,10 @@ check_classes <- function(olddata, newdata) {
   invisible(NULL)
 }
 
-check_sim_apply_wrapper_ready <- function(sim) {
-  # fun <- deparse1(.pkg_caller_call()[[1L]])
-  fun <- rlang::caller_call() |>
-    rlang::call_name()
-
+# `fun` is the name of the calling wrapper, supplied explicitly because the
+# call stack does not name it when the wrapper is called through `do.call()`
+check_sim_apply_wrapper_ready <- function(sim, fun) {
+  arg::arg_supplied(sim)
   arg::arg_is(sim, "clarify_sim")
 
   if (!isTRUE(.attr(sim, "use_fit"))) {

@@ -49,7 +49,7 @@ for univariate (single outcome) and binary outcomes.}
 
 \item{type}{a string containing the type of predicted values (e.g., the link
 or the response). Passed to \code{\link[marginaleffects:get_predict]{marginaleffects::get_predict()}} and eventually
-to \code{predict()} in most cases. The default and allowable option depend on
+to \code{predict()} in most cases. The default and allowable options depend on
 the type of model supplied, but almost always corresponds to the response
 scale (e.g., predicted probabilities for binomial models).}
 
@@ -72,8 +72,12 @@ values the variables named in \code{var} take on. The average marginal effect fo
 continuous \code{var} will be named \code{E[dY/d({x})]} where \code{{x}} is replaced with
 \code{var}. When \code{by} is specified, the average adjusted predictions will be named
 \code{E[Y({v})|{b}]} and the average marginal effect \code{E[dY/d({x})|{b}]} where
-\code{{b}} is a comma-separated list of of values of the \code{by} variables at which
-the quantity is computed. See examples.
+\code{{b}} is a comma-separated list of values of the \code{by} variables at which
+the quantity is computed. When other variables are set to values in \code{var},
+the average marginal effect will be named \code{E[dY({v})/d({x})]}. A contrast
+requested with \code{contrast} will be named with the abbreviation of the
+effect measure (e.g., \code{RD} or \code{log(RR)}), followed by \verb{[\{b\}]} when \code{by} is
+specified. See examples.
 
 When \code{by} is specified, the attribute \code{"by_grid"} contains a data frame
 with a row for each subgroup and a column for each variable in \code{by}, with
@@ -87,9 +91,9 @@ estimates.
 \code{sim_ame()} is a wrapper for \code{\link[=sim_apply]{sim_apply()}} that computes average marginal effects, the average effect of changing a single variable from one value to another (i.e., from one category to another for categorical variables or a tiny change for continuous variables).
 }
 \details{
-\code{sim_ame()} computes average adjusted predictions or average marginal effects depending on which variables are named in \code{var} and how they are specified. Canonically, \code{var} should be specified as a named list with the value(s) each variable should be set to. For example, specifying \code{var = list(x1 = 0:1)} computes average adjusted predictions setting \code{x1} to 0 and 1. Specifying a variable's values as \code{NULL}, e.g., \code{list(x1 = NULL)}, is equivalent to requesting average adjusted predictions at each unique value of the variable when that variable is binary or a factor or character and requests the average marginal effect of that variable otherwise. Specifying an unnamed entry in the list with a string containing the value of that variable, e.g., \code{list("x1")} is equivalent to specifying \code{list(x1 = NULL)}. Similarly, supplying a vector with the names of the variables is equivalent to specifying a list, e.g., \code{var = "x1"} is equivalent to \code{var = list(x1 = NULL)}.
+\code{sim_ame()} computes average adjusted predictions or average marginal effects depending on which variables are named in \code{var} and how they are specified. Canonically, \code{var} should be specified as a named list with the value(s) each variable should be set to. For example, specifying \code{var = list(x1 = 0:1)} computes average adjusted predictions setting \code{x1} to 0 and 1. Specifying a variable's values as \code{NULL}, e.g., \code{list(x1 = NULL)}, is equivalent to requesting average adjusted predictions at each unique value of the variable when that variable is binary or a factor or character and requests the average marginal effect of that variable otherwise. Specifying an unnamed entry in the list with a string containing the name of that variable, e.g., \code{list("x1")} is equivalent to specifying \code{list(x1 = NULL)}. Similarly, supplying a vector with the names of the variables is equivalent to specifying a list, e.g., \code{var = "x1"} is equivalent to \code{var = list(x1 = NULL)}.
 
-Multiple variables can be supplied to \code{var} at the same time to set the corresponding variables to those values. If all values are specified directly or the variables are categorical, e.g., \code{list(x1 = 0:1, x2 = c(5, 10))}, this computes average adjusted predictions at each combination of the supplied variables. If any one variable's values is specified as \code{NULL} and the variable is continuous, the average marginal effect of that variable will be computed with the other variables set to their corresponding combinations. For example, if \code{x2} is a continuous variable, specifying \code{var = list(x1 = 0:1, x2 = NULL)} requests the average marginal effect of \code{x2} computed first setting \code{x1} to 0 and then setting \code{x1} to 1. The average marginal effect can only be computed for one variable at a time.
+Multiple variables can be supplied to \code{var} at the same time to set the corresponding variables to those values. If all values are specified directly or the variables are categorical, e.g., \code{list(x1 = 0:1, x2 = c(5, 10))}, this computes average adjusted predictions at each combination of the supplied variables. If any one variable's values are specified as \code{NULL} and the variable is continuous, the average marginal effect of that variable will be computed with the other variables set to their corresponding combinations. For example, if \code{x2} is a continuous variable, specifying \code{var = list(x1 = 0:1, x2 = NULL)} requests the average marginal effect of \code{x2} computed first setting \code{x1} to 0 and then setting \code{x1} to 1. The average marginal effect can only be computed for one variable at a time.
 
 Below are some examples of specifications and what they request, assuming \code{x1} is a binary variable taking on values of 0 and 1 and \code{x2} is a continuous variable:
 \itemize{
@@ -104,7 +108,7 @@ The average adjusted prediction is the average predicted outcome value after set
 
 A marginal effect is the instantaneous rate of change corresponding to changing a unit's observed value of a variable by a tiny amount and considering to what degree the predicted outcome changes. The ratio of the change in the predicted outcome to the change in the value of the variable is the marginal effect; these are averaged across the sample to arrive at an average marginal effect. The "tiny amount" used is \code{eps} times the standard deviation of the focal variable.
 
-The difference between using \code{by} or \code{subset} vs. \code{var} is that \code{by} and \code{subset} subset the data when computing the requested quantity, whereas \code{var} sets the corresponding variable to given a value for all units. For example, using \code{by = ~v} computes the quantity of interest separately for each subset of the data defined by \code{v}, whereas setting \code{var = list(., "v")} computes the quantity of interest for all units setting their value of \code{v} to its unique values. The resulting quantities have different interpretations. Both \code{by} and \code{var} can be used simultaneously.
+The difference between using \code{by} or \code{subset} vs. \code{var} is that \code{by} and \code{subset} subset the data when computing the requested quantity, whereas \code{var} sets the corresponding variable to a given value for all units. For example, using \code{by = ~v} computes the quantity of interest separately for each subset of the data defined by \code{v}, whereas setting \code{var = list(., "v")} computes the quantity of interest for all units setting their value of \code{v} to its unique values. The resulting quantities have different interpretations. Both \code{by} and \code{var} can be used simultaneously.
 
 Note that inference on the computed quantities treats the other variables in the model as fixed; that is, it only accounts for model-based uncertainty, not uncertainty due to sampling.
 \subsection{Effect measures}{

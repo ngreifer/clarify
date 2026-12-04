@@ -84,15 +84,28 @@ Ops.clarify_est <- function(e1, e2 = NULL) {
   left <- drop_sim_class(e1)
   right <- drop_sim_class(e2)
 
+  # A vector with one value per estimate applies to each estimate's draws
+  if (!e1_clarify_est) {
+    left <- .expand_to_draws(left, e2, .Generic)
+  }
+  else if (!e2_clarify_est) {
+    right <- .expand_to_draws(right, e1, .Generic)
+  }
+
   if (e1_clarify_est)
     e1[] <- eval(f)
   else
     e2[] <- eval(f)
 
-  if (e1_clarify_est)
-    left <- .attr(e1, "original")
-  if (e2_clarify_est)
-    right <- .attr(e2, "original")
+  left <- {
+    if (e1_clarify_est) .attr(e1, "original")
+    else e1
+  }
+
+  right <- {
+    if (e2_clarify_est) .attr(e2, "original")
+    else e2
+  }
 
   if (e1_clarify_est) {
     attr(e1, "original")[] <- eval(f)
@@ -107,6 +120,21 @@ Ops.clarify_est <- function(e1, e2 = NULL) {
   e2
 }
 
+# Expands a vector with one value per estimate in `est` to the dimensions of
+# its draws, so that it applies to each estimate rather than being recycled
+# down the rows
+.expand_to_draws <- function(v, est, .Generic) {
+  if (length(v) == 1L) {
+    return(v)
+  }
+
+  if (length(v) != ncol(est)) {
+    arg::err("{.fun {(.Generic)}} can only be used with a {.cls clarify_est} object and a vector of length 1 or equal to the number of estimated quantities ({ncol(est)})")
+  }
+
+  matrix(v, nrow = nrow(est), ncol = ncol(est), byrow = TRUE)
+}
+
 #' @exportS3Method `[` clarify_est
 `[.clarify_est` <- function(x, i, ...) {
 
@@ -117,7 +145,7 @@ Ops.clarify_est <- function(e1, e2 = NULL) {
   }
 
   if (Narg > 2L) {
-    arg::err("{.cls clarify_est} objects can only by subset as {.code obj[.]}, not {.code obj[., .]}")
+    arg::err("{.cls clarify_est} objects can only be subset as {.code obj[.]}, not {.code obj[., .]}")
   }
 
   attrs <- attributes(x)
@@ -141,8 +169,17 @@ Ops.clarify_est <- function(e1, e2 = NULL) {
       unname()
   }
 
-  if (hasName(attrs, "setx")) {
-    attr(x, "setx") <- attrs[["setx"]][i, , drop = FALSE]
+  # The grid in `"setx"` describes only the whole object (with first
+  # differences, it has fewer rows than there are estimates), so any other
+  # subset becomes a plain <clarify_est> object
+  if ("clarify_setx" %in% cl) {
+    ind <- setNames(seq_along(attrs[["original"]]), names(attrs[["original"]]))[i]
+
+    if (!identical(unname(ind), seq_along(attrs[["original"]]))) {
+      attr(x, "setx") <- NULL
+      attr(x, "fd") <- NULL
+      cl <- setdiff(cl, "clarify_setx")
+    }
   }
 
   class(x) <- cl

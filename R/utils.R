@@ -89,7 +89,7 @@ Mode <- function(v, na.rm = TRUE) {
 
   if (is.factor(v)) {
     if (nlevels(v) == 1L) {
-      return(levels(v)[1L])
+      return(factor(levels(v)[1L], levels = levels(v)))
     }
 
     mode <- levels(v)[which.max(tabulate(v, nbins = nlevels(v)))]
@@ -234,13 +234,9 @@ all_apply <- function(X, FUN, ...) {
     out <- character(0L)
   }
 
-  to_it <- NULL
-
   if (nrow(x) > 2L * topn + 1L) {
     msg <- sprintf("--- %s rows omitted. ---",
                    nrow(x) - 2L * topn)
-
-    to_it <- length(out) + 1L
 
     out <- c(out, center_just(msg, wrt = tmp))
 

@@ -7,6 +7,12 @@ clarify News and Updates
 
 * The output of `sim_adrf()` now contains the attributes `"response"`, `"family"`, and `"type"`.
 
+* **In `sim_setx()`, a single prediction is now named by the values of the set predictors** (e.g., `"treat = 1"`) rather than `"1"`.
+
+* **Subsetting the output of `sim_setx()` with `[` now returns a plain `<clarify_est>` object unless all estimates are kept.** Previously, the subset kept the `<clarify_setx>` class with a reference grid that no longer matched the estimates, which made `plot()` fail after subsetting first differences.
+
+* `sim_adrf()` with `contrast = "amef"` and `by` is faster; predictions are now computed once for all subgroups rather than once per subgroup.
+
 * **The subgroups defined by `by` in `sim_ame()` and `sim_adrf()` are now ordered by the levels of each variable** (e.g., in the order of a factor's levels or a numeric variable's values). Previously, they were ordered alphabetically by their labels, so `"10"` came before `"2"`. Variables in `by` can no longer contain missing values.
 
 * Fixed a bug in which the `"by"` attribute was missing from the output of `sim_ame()` and `sim_adrf()` after `misim()`. An error is now thrown when the subgroups defined by `by` differ across imputed datasets.
@@ -25,11 +31,27 @@ clarify News and Updates
 
 * Fixed a bug in `sim()` in which the simulated coefficients were unnamed when `coefs` was named but `vcov` was not.
 
+* Fixed a bug in which arithmetic between a `<clarify_est>` object and a vector with one value per estimate (e.g., `est - c(0, 1)`) applied the values to the wrong simulated draws. Vectors of any other length besides 1 now yield an error.
+
+* Fixed a bug in `sim_ame()` and `sim_adrf()` after `misim()` in which `subset` could not refer to objects defined in the calling function.
+
+* **`NA` values among the simulated estimates are now treated conservatively in `summary()`, `confint()`, and `plot()`.** With `method = "quantile"`, the draws with `NA` values are treated as if they fell outside the confidence intervals, and each is counted as more extreme than the null value in computing p-values; when there are too many for this to be possible, the bounds are infinite. Previously, these draws were dropped, which could make the intervals too narrow because the draws that fail are usually extreme ones. With `method = "wald"`, `NA` or infinite values now yield an error. The warnings when `NA` values are produced now give the number of draws affected. See the new section on missing values in `?summary.clarify_est`.
+
+* Fixed a bug in `summary()` with `method = "quantile"` in which p-values could exceed 1 when many simulated estimates were equal to the null value.
+
+* `sim_ame()` now warns when `contrast` is supplied but only one average adjusted prediction is requested; previously, `contrast` was silently ignored.
+
+* `sim()` and `misim()` now throw an informative error when the degrees of freedom supplied in `dist` are not positive, and when `vcov` is supplied as a string or function and the resulting covariance matrix does not match the coefficients.
+
+* Fixed a bug in `sim_setx()` when `x` contained identical rows.
+
+* Documentation fixes, including the format of `dist` in `misim()`, the name of the `"sim_hash"` attribute, and the default extraction of coefficients and covariance matrices in `sim()` and `misim()`.
+
 * Plots have been updated for *ggplot2* 4.0.0, which is now required. In `plot.clarify_adrf()`, the confidence bands are now drawn beneath the lines.
 
 * Fixed a bug in `summary()` with `simultaneous = TRUE` in which the simultaneous p-values were calibrated in the wrong direction, making them smaller than the pointwise p-values instead of larger, and in which requesting p-values with `method = "wald"` yielded an error.
 
-* Simultaneous confidence intervals and p-values are now computed using the new *simultaneous* package, which is now a dependency. The calibrated level for quantile intervals is now computed exactly rather than by a numerical search, and the critical value for Wald intervals is computed more precisely, so results may differ slightly from those of previous versions. Simulations that yield `NA` values are now dropped rather than causing an error.
+* Simultaneous confidence intervals and p-values are now computed using the new *simultaneous* package, which is now a dependency. The calibrated level for quantile intervals is now computed exactly rather than by a numerical search, and the critical value for Wald intervals is computed more precisely, so results may differ slightly from those of previous versions. Simulations that yield `NA` or infinite values no longer cause an error.
 
 # *clarify* 0.2.3
 

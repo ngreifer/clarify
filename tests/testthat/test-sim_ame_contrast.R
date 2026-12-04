@@ -117,3 +117,41 @@ test_that("sim_ame() prints", {
   expect_match(out, "within levels of `married`", all = FALSE)
   expect_match(out, "rows omitted", all = FALSE)
 })
+
+test_that("sim_ame() warns about ignored contrasts and names bad values", {
+  mdata <- readRDS(test_path("fixtures", "mdata.rds"))
+
+  fit <- lm(re78 ~ treat * age + educ + race, data = mdata)
+
+  s <- sim(fit, n = 5)
+
+  expect_warning(e <- sim_ame(s, list(treat = 1), contrast = "diff", verbose = FALSE),
+                 "only one average adjusted prediction")
+  expect_identical(names(e), "E[Y(1)]")
+
+  expect_error(sim_ame(s, list(race = c("black", "AAA")), verbose = FALSE),
+               'var\\[\\["race"\\]\\]')
+})
+
+test_that("subset can refer to objects in the calling function after misim()", {
+  m <- readRDS(test_path("fixtures", "model_list.rds"))
+
+  set.seed(123)
+  s <- misim(m, n = 2)
+
+  f <- function(k) {
+    sim_ame(s, "treat", subset = age > k, verbose = FALSE)
+  }
+
+  e <- f(30)
+  expect_good_clarify_est(e)
+
+  e2 <- sim_ame(s, "treat", subset = age > 30, verbose = FALSE)
+  expect_equal(e, e2)
+
+  g <- function(k) {
+    sim_adrf(s, "age", subset = educ > k, at = c(20, 30), verbose = FALSE)
+  }
+
+  expect_good_clarify_est(g(10))
+})

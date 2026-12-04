@@ -26,7 +26,7 @@
 #'   for univariate (single outcome) and binary outcomes.
 #' @param type a string containing the type of predicted values (e.g., the link
 #'   or the response). Passed to [marginaleffects::get_predict()] and eventually
-#'   to `predict()` in most cases. The default and allowable option depend on
+#'   to `predict()` in most cases. The default and allowable options depend on
 #'   the type of model supplied, but almost always corresponds to the response
 #'   scale (e.g., predicted probabilities for binomial models).
 #' @param eps when the variable named in `var` is continuous, the value by which
@@ -34,9 +34,9 @@
 #' @param \dots additional arguments passed to [marginaleffects::get_predict()] (and eventually to `predict()`) to compute predictions.
 #'
 #' @details
-#' `sim_ame()` computes average adjusted predictions or average marginal effects depending on which variables are named in `var` and how they are specified. Canonically, `var` should be specified as a named list with the value(s) each variable should be set to. For example, specifying `var = list(x1 = 0:1)` computes average adjusted predictions setting `x1` to 0 and 1. Specifying a variable's values as `NULL`, e.g., `list(x1 = NULL)`, is equivalent to requesting average adjusted predictions at each unique value of the variable when that variable is binary or a factor or character and requests the average marginal effect of that variable otherwise. Specifying an unnamed entry in the list with a string containing the value of that variable, e.g., `list("x1")` is equivalent to specifying `list(x1 = NULL)`. Similarly, supplying a vector with the names of the variables is equivalent to specifying a list, e.g., `var = "x1"` is equivalent to `var = list(x1 = NULL)`.
+#' `sim_ame()` computes average adjusted predictions or average marginal effects depending on which variables are named in `var` and how they are specified. Canonically, `var` should be specified as a named list with the value(s) each variable should be set to. For example, specifying `var = list(x1 = 0:1)` computes average adjusted predictions setting `x1` to 0 and 1. Specifying a variable's values as `NULL`, e.g., `list(x1 = NULL)`, is equivalent to requesting average adjusted predictions at each unique value of the variable when that variable is binary or a factor or character and requests the average marginal effect of that variable otherwise. Specifying an unnamed entry in the list with a string containing the name of that variable, e.g., `list("x1")` is equivalent to specifying `list(x1 = NULL)`. Similarly, supplying a vector with the names of the variables is equivalent to specifying a list, e.g., `var = "x1"` is equivalent to `var = list(x1 = NULL)`.
 #'
-#' Multiple variables can be supplied to `var` at the same time to set the corresponding variables to those values. If all values are specified directly or the variables are categorical, e.g., `list(x1 = 0:1, x2 = c(5, 10))`, this computes average adjusted predictions at each combination of the supplied variables. If any one variable's values is specified as `NULL` and the variable is continuous, the average marginal effect of that variable will be computed with the other variables set to their corresponding combinations. For example, if `x2` is a continuous variable, specifying `var = list(x1 = 0:1, x2 = NULL)` requests the average marginal effect of `x2` computed first setting `x1` to 0 and then setting `x1` to 1. The average marginal effect can only be computed for one variable at a time.
+#' Multiple variables can be supplied to `var` at the same time to set the corresponding variables to those values. If all values are specified directly or the variables are categorical, e.g., `list(x1 = 0:1, x2 = c(5, 10))`, this computes average adjusted predictions at each combination of the supplied variables. If any one variable's values are specified as `NULL` and the variable is continuous, the average marginal effect of that variable will be computed with the other variables set to their corresponding combinations. For example, if `x2` is a continuous variable, specifying `var = list(x1 = 0:1, x2 = NULL)` requests the average marginal effect of `x2` computed first setting `x1` to 0 and then setting `x1` to 1. The average marginal effect can only be computed for one variable at a time.
 #'
 #' Below are some examples of specifications and what they request, assuming `x1` is a binary variable taking on values of 0 and 1 and `x2` is a continuous variable:
 #'
@@ -50,7 +50,7 @@
 #'
 #' A marginal effect is the instantaneous rate of change corresponding to changing a unit's observed value of a variable by a tiny amount and considering to what degree the predicted outcome changes. The ratio of the change in the predicted outcome to the change in the value of the variable is the marginal effect; these are averaged across the sample to arrive at an average marginal effect. The "tiny amount" used is `eps` times the standard deviation of the focal variable.
 #'
-#' The difference between using `by` or `subset` vs. `var` is that `by` and `subset` subset the data when computing the requested quantity, whereas `var` sets the corresponding variable to given a value for all units. For example, using `by = ~v` computes the quantity of interest separately for each subset of the data defined by `v`, whereas setting `var = list(., "v")` computes the quantity of interest for all units setting their value of `v` to its unique values. The resulting quantities have different interpretations. Both `by` and `var` can be used simultaneously.
+#' The difference between using `by` or `subset` vs. `var` is that `by` and `subset` subset the data when computing the requested quantity, whereas `var` sets the corresponding variable to a given value for all units. For example, using `by = ~v` computes the quantity of interest separately for each subset of the data defined by `v`, whereas setting `var = list(., "v")` computes the quantity of interest for all units setting their value of `v` to its unique values. The resulting quantities have different interpretations. Both `by` and `var` can be used simultaneously.
 #'
 #' Note that inference on the computed quantities treats the other variables in the model as fixed; that is, it only accounts for model-based uncertainty, not uncertainty due to sampling.
 #'
@@ -88,8 +88,12 @@
 #' continuous `var` will be named `E[dY/d({x})]` where `{x}` is replaced with
 #' `var`. When `by` is specified, the average adjusted predictions will be named
 #' `E[Y({v})|{b}]` and the average marginal effect `E[dY/d({x})|{b}]` where
-#' `{b}` is a comma-separated list of of values of the `by` variables at which
-#' the quantity is computed. See examples.
+#' `{b}` is a comma-separated list of values of the `by` variables at which
+#' the quantity is computed. When other variables are set to values in `var`,
+#' the average marginal effect will be named `E[dY({v})/d({x})]`. A contrast
+#' requested with `contrast` will be named with the abbreviation of the
+#' effect measure (e.g., `RD` or `log(RR)`), followed by `[{b}]` when `by` is
+#' specified. See examples.
 #'
 #' When `by` is specified, the attribute `"by_grid"` contains a data frame
 #' with a row for each subgroup and a column for each variable in `by`, with
@@ -185,7 +189,7 @@ sim_ame <- function(sim,
                     cl = NULL,
                     ...) {
 
-  check_sim_apply_wrapper_ready(sim)
+  check_sim_apply_wrapper_ready(sim, "sim_ame")
 
   arg::arg_flag(verbose)
 
@@ -256,7 +260,7 @@ sim_ame <- function(sim,
       }
     }
     else if (is_char_or_factor(var_val[[v]]) && !all(vals[[v]] %in% var_val[[v]])) {
-      arg::err('the values mentioned in {.code var[[{"v"}]]}` must be values {.var {v}} takes on')
+      arg::err('the values mentioned in {.code var[["{v}"]]} must be values {.var {v}} takes on')
     }
   }
 
@@ -275,7 +279,7 @@ sim_ame <- function(sim,
 
   index.sub <- substitute(subset)
   sim$fit <- .attach_pred_data_to_fit(sim$fit, by = by, index.sub = index.sub,
-                                      is_fitlist = is_misim)
+                                      env = parent.frame(), is_fitlist = is_misim)
 
   if (is_not_null(by)) {
     by_grid <- .get_by_grid_from_fit(sim$fit)
@@ -322,6 +326,10 @@ sim_ame <- function(sim,
     vars_grid <- do.call("expand.grid", vals)
 
     if (nrow(vars_grid) < 2L) {
+      if (is_not_null(contrast)) {
+        arg::wrn("{.arg contrast} is ignored when only one average adjusted prediction is requested")
+      }
+
       contrast <- NULL
     }
     else if (nrow(vars_grid) == 2L) {
@@ -332,7 +340,7 @@ sim_ame <- function(sim,
     }
     else if (is_not_null(contrast)) {
       if (sum(lengths(vals) >= 2L) > 1L)
-        arg::wrn("{.arg contrast} is ignored when multiple focal variables takes on two or more levels")
+        arg::wrn("{.arg contrast} is ignored when multiple focal variables take on two or more levels")
       else
         arg::wrn("{.arg contrast} is ignored when any focal variable takes on more than two levels")
 
@@ -366,18 +374,7 @@ sim_ame <- function(sim,
       out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)
 
       if (is_not_null(contrast)) {
-        out <- transform(out,
-                         `.C` = switch(tolower(contrast),
-                                       "diff" = , "rd" = .b2 - .b1,
-                                       "nnt" = 1 / (.b2 - .b1),
-                                       "irr" = , "rr" = .b2 / .b1,
-                                       "log(irr)" = , "log(rr)" = log(.b2 / .b1),
-                                       "sr" = (1 - .b2) / (1 - .b1),
-                                       "log(sr)" = log((1 - .b2) / (1 - .b1)),
-                                       "grrr" =, "srr" = (.b2 == .b1) * 0 +
-                                         (.b2 > .b1) * (1 - (1 - .b2) / (1 - .b1)) + (.b2 < .b1) * (.b2 / .b1 - 1),
-                                       "or" = (.b2 / (1 - .b2)) / (.b1 / (1 - .b1)),
-                                       "log(or)" = log((.b2 / (1 - .b2)) / (.b1 / (1 - .b1)))))
+        out <- transform(out, `.C` = .compute_contrast(.b1, .b2, contrast))
         names(out)[3L] <- .rename_contrast(contrast)
       }
 
@@ -418,18 +415,7 @@ sim_ame <- function(sim,
       for (i in seq_along(by_levels)) {
         if (is_not_null(contrast)) {
           out_i <- out[(i - 1L) * nrow(vars_grid) + seq_len(nrow(vars_grid))]
-          out_i <- transform(out_i,
-                             `.C` = switch(tolower(contrast),
-                                           "diff" = , "rd" = .b2 - .b1,
-                                           "nnt" = 1 / (.b2 - .b1),
-                                           "irr" = , "rr" = .b2 / .b1,
-                                           "log(irr)" = , "log(rr)" = log(.b2 / .b1),
-                                           "sr" = (1 - .b2) / (1 - .b1),
-                                           "log(sr)" = log((1 - .b2) / (1 - .b1)),
-                                           "grrr" =, "srr" = (.b2 > .b1) * (1 - (1 - .b2) / (1 - .b1)) +
-                                             (.b2 < .b1) * (.b2 / .b1 - 1),
-                                           "or" = (.b2 / (1 - .b2)) / (.b1 / (1 - .b1)),
-                                           "log(or)" = log((.b2 / (1 - .b2)) / (.b1 / (1 - .b1)))))
+          out_i <- transform(out_i, `.C` = .compute_contrast(.b1, .b2, contrast))
           names(out_i)[3L] <- sprintf("%s[%s]", .rename_contrast(contrast), by_levels[i])
           out <- cbind(out, out_i[3L])
         }
@@ -668,6 +654,22 @@ sim_ame <- function(sim,
   }
 }
 
+# Effect measure named in `contrast` comparing the average adjusted prediction
+# `p1` to `p0`; see the table in ?sim_ame
+.compute_contrast <- function(p0, p1, contrast) {
+  switch(tolower(contrast),
+         "diff" = , "rd" = p1 - p0,
+         "nnt" = 1 / (p1 - p0),
+         "irr" = , "rr" = p1 / p0,
+         "log(irr)" = , "log(rr)" = log(p1 / p0),
+         "sr" = (1 - p1) / (1 - p0),
+         "log(sr)" = log((1 - p1) / (1 - p0)),
+         "grrr" = , "srr" = (p1 > p0) * (1 - (1 - p1) / (1 - p0)) +
+           (p1 < p0) * (p1 / p0 - 1),
+         "or" = (p1 / (1 - p1)) / (p0 / (1 - p0)),
+         "log(or)" = log((p1 / (1 - p1)) / (p0 / (1 - p0))))
+}
+
 .rename_contrast <- function(x) {
   if (is_null(x)) {
     return(character(0L))
@@ -682,9 +684,11 @@ sim_ame <- function(sim,
          toupper(x))
 }
 
-.attach_pred_data_to_fit <- function(fit, by = NULL, index.sub = NULL, is_fitlist = FALSE) {
+.attach_pred_data_to_fit <- function(fit, by = NULL, index.sub = NULL, env = parent.frame(2L),
+                                     is_fitlist = FALSE) {
   if (is_fitlist) {
-    fit <- lapply(fit, .attach_pred_data_to_fit, by = by, index.sub = index.sub)
+    fit <- lapply(fit, .attach_pred_data_to_fit, by = by, index.sub = index.sub,
+                  env = env)
 
     if (is_not_null(by)) {
       by_grids <- lapply(fit, .attr, "by_grid")
@@ -699,11 +703,10 @@ sim_ame <- function(sim,
   }
 
   data <- insight::get_data(fit, verbose = FALSE)
-  weights <- insight::get_weights(fit, null_as_ones = TRUE)
   vars <- insight::find_predictors(fit, effects = "fixed", component = "all",
                                    flatten = TRUE)
   if (is_not_null(index.sub)) {
-    subset <- eval(index.sub, data, parent.frame(2L))
+    subset <- eval(index.sub, data, env)
 
     arg::arg_atomic(subset,
                     .msg = "{.arg subset} must evaluate to an atomic vector")
@@ -714,12 +717,10 @@ sim_ame <- function(sim,
 
     if (is_not_null(subset)) {
       data <- data[subset, , drop = FALSE]
-      weights <- weights[subset]
     }
   }
 
   attr(fit, "clarify_data") <- data[, intersect(vars, colnames(data)), drop = FALSE]
-  attr(fit, "weights") <- weights
 
   if (is_not_null(by)) {
     by_mf <- update(by, NULL ~ .) |>

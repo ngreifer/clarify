@@ -1,18 +1,22 @@
 #' Compute predictions and first differences at set values
 #'
-#' `sim_setx()` is a wrapper for [sim_apply()] that computes predicted values of the outcome at specified values of the predictors, sometimes called marginal predictions. One can also compute the difference between two marginal predictions (the "first difference"). Although any function that accepted `clarify_est` objects can be used with `sim_setx()` output objects, a special plotting function, [plot.clarify_setx()], can be used to plot marginal predictions.
+#' `sim_setx()` is a wrapper for [sim_apply()] that computes predicted values of the outcome at specified values of the predictors, sometimes called marginal predictions. One can also compute the difference between two marginal predictions (the "first difference"). Although any function that accepts `clarify_est` objects can be used with `sim_setx()` output objects, a special plotting function, [plot.clarify_setx()], can be used to plot marginal predictions.
 #'
 #' @inheritParams sim_apply
 #' @param x a data frame containing a reference grid of predictor values or a named list of values each predictor should take defining such a reference grid, e.g., `list(v1 = 1:4, v2 = c("A", "B"))`. Any omitted predictors are fixed at a "typical" value. See Details. When `x1` is specified, `x` should identify a single reference unit.
 #' @param x1 a data.frame or named list of the value each predictor should take to compute the first difference from the predictor combination specified in `x`. `x1` can only identify a single unit. See Details.
 #' @param outcome a string containing the name of the outcome or outcome level for multivariate (multiple outcomes) or multi-category outcomes. Ignored for univariate (single outcome) and binary outcomes.
-#' @param type a string containing the type of predicted values (e.g., the link or the response). Passed to [marginaleffects::get_predict()] and eventually to `predict()` in most cases. The default and allowable option depend on the type of model supplied, but almost always corresponds to the response scale (e.g., predicted probabilities for binomial models).
+#' @param type a string containing the type of predicted values (e.g., the link or the response). Passed to [marginaleffects::get_predict()] and eventually to `predict()` in most cases. The default and allowable options depend on the type of model supplied, but almost always corresponds to the response scale (e.g., predicted probabilities for binomial models).
 #' @param \dots additional arguments passed to [marginaleffects::get_predict()] (and eventually to `predict()`) to compute predictions.
 #'
 #' @returns
 #' A `<clarify_setx>` object, which inherits from `<clarify_est>` and is similar to the output of `sim_apply()`, with the following additional attributes:
 #' * `"setx"` - a data frame containing the values at which predictions are to be made
 #' * `"fd"` - whether or not the first difference is to be computed; set to `TRUE` if `x1` is specified and `FALSE` otherwise
+#'
+#' The predictions are named by the values of the set predictors that vary across the rows of the reference grid (e.g., `"treat = 1, age = 30"`), or by the values of all set predictors when none vary (e.g., when the grid has a single row). When no predictors are set, the prediction is named `"Typical"`. The first difference is named `"FD"`.
+#'
+#' Subsetting the output with `[` returns a `<clarify_setx>` object only when all of the estimates are kept; otherwise, the `"setx"` and `"fd"` attributes are removed and a `<clarify_est>` object is returned.
 #'
 #' @details
 #' When `x` is a named list of predictor values, they will be crossed
@@ -46,8 +50,8 @@
 #' set.seed(123)
 #' s <- sim(fit, n = 100)
 #'
-#' # Predicted values at specified values of values, typical
-#' # values for other predictors
+#' # Predicted values at specified values of `treat` and
+#' # `re74`, typical values for other predictors
 #' est <- sim_setx(s, x = list(treat = 0:1,
 #'                             re74 = c(0, 10000)))
 #' summary(est)
@@ -77,7 +81,7 @@ sim_setx <- function(sim,
                      cl = NULL,
                      ...) {
 
-  check_sim_apply_wrapper_ready(sim)
+  check_sim_apply_wrapper_ready(sim, "sim_setx")
 
   arg::arg_flag(verbose)
 
@@ -152,11 +156,16 @@ sim_setx <- function(sim,
   if (is_not_null(set_preds)) {
     set_pred_lengths <- vapply(newdata[set_preds], function(i) length(unique(i)), integer(1L))
 
-    if (nrow(newdata) > 1L) {
-      rownames(newdata) <- do.call("paste", c(lapply(set_preds[set_pred_lengths > 1L], function(i) {
-        paste0(i, " = ", add_quotes(newdata[[i]], is_char_or_factor(newdata[[i]])))
-      }), list(sep = ", ")))
-    }
+    # Label rows by the set predictors that vary across rows, or by all set
+    # predictors when none vary (e.g., a single row); identical rows get
+    # labels made unique
+    label_preds <- set_preds[set_pred_lengths > 1L] %or% set_preds
+
+    labels <- do.call("paste", c(lapply(label_preds, function(i) {
+      paste0(i, " = ", add_quotes(newdata[[i]], is_char_or_factor(newdata[[i]])))
+    }), list(sep = ", ")))
+
+    rownames(newdata) <- make.unique(labels, sep = " #")
   }
   else {
     rownames(newdata) <- "Typical"

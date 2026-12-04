@@ -61,9 +61,23 @@ test_that("sim_setx() computes predictions over a grid", {
                  verbose = FALSE)
   expect_identical(names(e2), c("treat = 0, age = 20", "treat = 1, age = 40"))
 
-  # Subsetting keeps the corresponding rows of the grid
+  # Identical rows get unique labels
+  e_dup <- sim_setx(s, x = data.frame(treat = c(1, 1)), verbose = FALSE)
+  expect_identical(names(e_dup), c("treat = 1", "treat = 1 #1"))
+
+  # Subsetting to anything but the whole object drops the grid and the class
   e3 <- e[3:4]
-  expect_identical(attr(e3, "setx"), setx[3:4, ])
+  expect_false(inherits(e3, "clarify_setx"))
+  expect_s3_class(e3, "clarify_est")
+  expect_null(attr(e3, "setx"))
+  expect_null(attr(e3, "fd"))
+  expect_good_clarify_est(e3)
+
+  expect_s3_class(e[], "clarify_setx")
+  expect_s3_class(e[1:4], "clarify_setx")
+  expect_s3_class(e[names(e)], "clarify_setx")
+  expect_false(inherits(e[4:1], "clarify_setx"))
+  expect_false(inherits(e[-1], "clarify_setx"))
 
   # Errors and warnings
   expect_error(sim_setx(s, x = list(treatAAA = 1), verbose = FALSE),
@@ -98,6 +112,12 @@ test_that("sim_setx() computes first differences", {
 
   p <- as.matrix(e)
   expect_equal(unname(p[, 3L]), unname(p[, 2L] - p[, 1L]))
+
+  # Subsets of first differences are plain estimates that can be plotted
+  e_sub <- e[1:2]
+  expect_false(inherits(e_sub, "clarify_setx"))
+  expect_s3_class(plot(e_sub), "ggplot")
+  expect_null(attr(e["FD"], "setx"))
 
   out <- capture.output(print(e))
   expect_match(out, "First difference", all = FALSE)
@@ -144,4 +164,26 @@ test_that("sim_setx() works with multi-category outcomes and misim()", {
   e <- sim_setx(s, x = list(treat = 0:1), verbose = FALSE)
   expect_good_clarify_est(e)
   expect_identical(names(e), c("treat = 0", "treat = 1"))
+})
+
+test_that("sim_setx() names single predictions by their settings", {
+  mdata <- readRDS(test_path("fixtures", "mdata.rds"))
+
+  fit <- lm(re78 ~ treat * age + educ + race + re74, data = mdata)
+
+  s <- sim(fit, n = 5)
+
+  expect_identical(names(sim_setx(s, x = list(treat = 1), verbose = FALSE)),
+                   "treat = 1")
+  expect_identical(names(sim_setx(s, x = list(treat = 1, race = "black"),
+                                  verbose = FALSE)),
+                   "treat = 1, race = \"black\"")
+  expect_identical(names(sim_setx(s, x = data.frame(age = 30), verbose = FALSE)),
+                   "age = 30")
+  expect_identical(names(sim_setx(s, verbose = FALSE)), "Typical")
+
+  # With several rows, only the predictors that vary are used
+  expect_identical(names(sim_setx(s, x = list(treat = 0:1, race = "black"),
+                                  verbose = FALSE)),
+                   c("treat = 0", "treat = 1"))
 })

@@ -1,18 +1,18 @@
 #' Transform and combine `<clarify_est>` objects
 #'
-#' `transform()` modifies a `<clarify_est>` object by allowing for the calculation of new quantities from the existing quantities without re-simulating them. `cbind()` binds two `<clarify_est>` objects together.
+#' `transform()` modifies a `<clarify_est>` object by allowing for the calculation of new quantities from the existing quantities without re-simulating them. `cbind()` binds `<clarify_est>` objects together.
 #'
 #' @param _data the `<clarify_est>` object to be transformed.
 #' @param ... for `transform()`, arguments in the form `name = value`, where `name` is the name of a new quantity to be computed and `value` is an expression that is a function of the existing quantities corresponding to the new quantity to be computed. See Details. For `cbind()`, `<clarify_est>` objects to be combined.
 #' @param deparse.level ignored.
 #'
 #' @details
-#' For `transform()`, the expression on the right side of the `=` should use the names of the existing quantities (e.g., `` `E[Y(1)]` - `E[Y(1)]` ``), with `` ` `` appropriately included when the quantity name include parentheses or brackets. Alternatively, it can use indexes prefixed by `.b`, e.g., `.b2 - .b1`, to refer to the corresponding quantity by position. This can aid in computing derived quantities of quantities with complicated names. (Note that if a quantity is named something like `.b1`, it will need to be referred to by position rather than name, as the position-based label takes precedence). See examples. Setting an existing value to `NULL` will remove that quantity from the object.
+#' For `transform()`, the expression on the right side of the `=` should use the names of the existing quantities (e.g., `` `E[Y(1)]` - `E[Y(0)]` ``), with `` ` `` appropriately included when the quantity name includes parentheses or brackets. Alternatively, it can use indexes prefixed by `.b`, e.g., `.b2 - .b1`, to refer to the corresponding quantity by position. This can aid in computing derived quantities of quantities with complicated names. (Note that if a quantity is named something like `.b1`, it will need to be referred to by position rather than name, as the position-based label takes precedence). See examples. Setting an existing value to `NULL` will remove that quantity from the object.
 #'
 #' `cbind()` does not rename the quantities or check for uniqueness of the names, so it is important to rename them yourself prior to combining the objects.
 #'
 #' @returns
-#' A `<clarify_est>` object, either with new columns added (when using `transform()`) or combining two `<clarify_est>` objects. Note that any type attributes corresponding to the `sim_apply()` wrapper used (e.g., `sim_ame()`) is lost when using either function. This can affect any helper functions (e.g., `plot()`) designed to work with the output of specific wrappers.
+#' A `<clarify_est>` object, either with new columns added (when using `transform()`) or combining the supplied `<clarify_est>` objects. Note that any attributes corresponding to the `sim_apply()` wrapper used (e.g., `sim_ame()`) are lost when using `cbind()` or when `transform()` adds a new quantity; they are kept when `transform()` only modifies or removes existing quantities. This can affect any helper functions (e.g., `plot()`) designed to work with the output of specific wrappers.
 #'
 #' @seealso [transform()], [cbind()], [sim()]
 #'

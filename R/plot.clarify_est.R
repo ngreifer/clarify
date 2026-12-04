@@ -18,7 +18,7 @@ plot.clarify_est <- function(x,
 
   parm <- process_parm(x, parm)
   if (anyNA(parm)) {
-    arg::err("{.arg parm} must be a numeric or character vector identifiying the estimates to plot")
+    arg::err("{.arg parm} must be a numeric or character vector identifying the estimates to plot")
   }
 
   est_names <- est_names[parm]

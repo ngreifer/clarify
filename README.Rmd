@@ -106,7 +106,7 @@ ATT_fun <- function(fit) {
   c(`E[Y(0)]` = p0, `E[Y(1)]` = p1, `RR` = p1 / p0)
 }
 
-# Apply that function to the simulated coefficient
+# Apply that function to the simulated coefficients
 sim_est <- sim_apply(sim_coefs, ATT_fun)
 
 sim_est

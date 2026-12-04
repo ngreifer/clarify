@@ -24,7 +24,7 @@ sim_setx(
 
 \item{outcome}{a string containing the name of the outcome or outcome level for multivariate (multiple outcomes) or multi-category outcomes. Ignored for univariate (single outcome) and binary outcomes.}
 
-\item{type}{a string containing the type of predicted values (e.g., the link or the response). Passed to \code{\link[marginaleffects:get_predict]{marginaleffects::get_predict()}} and eventually to \code{predict()} in most cases. The default and allowable option depend on the type of model supplied, but almost always corresponds to the response scale (e.g., predicted probabilities for binomial models).}
+\item{type}{a string containing the type of predicted values (e.g., the link or the response). Passed to \code{\link[marginaleffects:get_predict]{marginaleffects::get_predict()}} and eventually to \code{predict()} in most cases. The default and allowable options depend on the type of model supplied, but almost always corresponds to the response scale (e.g., predicted probabilities for binomial models).}
 
 \item{verbose}{\code{logical}; whether to display a text progress bar indicating progress and estimated time remaining for the procedure. Default is \code{TRUE} for interactive sessions and \code{FALSE} otherwise.}
 
@@ -38,9 +38,13 @@ A \verb{<clarify_setx>} object, which inherits from \verb{<clarify_est>} and is 
 \item \code{"setx"} - a data frame containing the values at which predictions are to be made
 \item \code{"fd"} - whether or not the first difference is to be computed; set to \code{TRUE} if \code{x1} is specified and \code{FALSE} otherwise
 }
+
+The predictions are named by the values of the set predictors that vary across the rows of the reference grid (e.g., \code{"treat = 1, age = 30"}), or by the values of all set predictors when none vary (e.g., when the grid has a single row). When no predictors are set, the prediction is named \code{"Typical"}. The first difference is named \code{"FD"}.
+
+Subsetting the output with \code{[} returns a \verb{<clarify_setx>} object only when all of the estimates are kept; otherwise, the \code{"setx"} and \code{"fd"} attributes are removed and a \verb{<clarify_est>} object is returned.
 }
 \description{
-\code{sim_setx()} is a wrapper for \code{\link[=sim_apply]{sim_apply()}} that computes predicted values of the outcome at specified values of the predictors, sometimes called marginal predictions. One can also compute the difference between two marginal predictions (the "first difference"). Although any function that accepted \code{clarify_est} objects can be used with \code{sim_setx()} output objects, a special plotting function, \code{\link[=plot.clarify_setx]{plot.clarify_setx()}}, can be used to plot marginal predictions.
+\code{sim_setx()} is a wrapper for \code{\link[=sim_apply]{sim_apply()}} that computes predicted values of the outcome at specified values of the predictors, sometimes called marginal predictions. One can also compute the difference between two marginal predictions (the "first difference"). Although any function that accepts \code{clarify_est} objects can be used with \code{sim_setx()} output objects, a special plotting function, \code{\link[=plot.clarify_setx]{plot.clarify_setx()}}, can be used to plot marginal predictions.
 }
 \details{
 When \code{x} is a named list of predictor values, they will be crossed
@@ -69,8 +73,8 @@ fit <- lm(re78 ~ treat + age + educ + married + race + re74,
 set.seed(123)
 s <- sim(fit, n = 100)
 
-# Predicted values at specified values of values, typical
-# values for other predictors
+# Predicted values at specified values of `treat` and
+# `re74`, typical values for other predictors
 est <- sim_setx(s, x = list(treat = 0:1,
                             re74 = c(0, 10000)))
 summary(est)
