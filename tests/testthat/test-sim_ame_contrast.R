@@ -155,3 +155,40 @@ test_that("subset can refer to objects in the calling function after misim()", {
 
   expect_good_clarify_est(g(10))
 })
+
+test_that("sim_ame() gives the same results however the predictions are chunked", {
+  skip_if_not_installed("patrick")
+
+  mdata <- readRDS(test_path("fixtures", "mdata.rds"))
+
+  fit <- glm(binY ~ treat * age + educ + race + married + re74, data = mdata,
+             family = binomial)
+
+  set.seed(123)
+  s <- sim(fit, n = 5)
+
+  patrick::with_parameters_test_that(
+    "{config}",
+    {
+      e_one <- do.call("sim_ame", c(list(s), args, verbose = FALSE))
+
+      # Room for exactly two copies of the data per prediction, one, and less
+      # than one (each setting is then predicted alone)
+      for (max_rows in nrow(mdata) * c(2, 1, .5)) {
+        rlang::local_options(clarify.max_rows = max_rows)
+
+        e_chunked <- do.call("sim_ame", c(list(s), args, verbose = FALSE))
+
+        expect_equal(e_chunked, e_one)
+      }
+    },
+    patrick::cases(
+      list(config = "categorical grid", args = list(var = list(treat = 0:1, race = NULL))),
+      list(config = "categorical with contrast and by",
+           args = list(var = "treat", contrast = "rr", by = ~married)),
+      list(config = "continuous", args = list(var = "age")),
+      list(config = "continuous with set values and by",
+           args = list(var = list("age", race = NULL), by = ~treat))
+    )
+  )
+})

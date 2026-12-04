@@ -29,7 +29,7 @@ The \code{"dist"} attribute contains \code{"normal"} if the coefficients were sa
 \code{sim()} simulates model parameters from a multivariate normal or t distribution that are then used by \code{\link[=sim_apply]{sim_apply()}} to calculate quantities of interest.
 }
 \details{
-When \code{dist} is \code{NULL}, \code{sim()} samples from a multivariate normal or t distribution depending on the degrees of freedom extracted from \code{insight::get_df(., type = "wald")}. If \code{Inf}, a normal distribution will be used; otherwise, a t-distribution with the returned degrees of freedom will be used. Models not supported by \code{insight} will use a normal distribution.
+When \code{dist} is \code{NULL}, \code{sim()} samples from a multivariate normal or t distribution depending on the degrees of freedom extracted from \code{insight::get_df(., type = "wald")}. If \code{Inf}, a normal distribution will be used; otherwise, a t-distribution with the returned degrees of freedom will be used. When more than one value is returned (e.g., one per coefficient), the smallest is used, which gives the heaviest tails. Models not supported by \code{insight} will use a normal distribution.
 }
 \examples{
 \dontshow{if (rlang::is_installed("MatchIt")) withAutoprint(\{ # examplesIf}

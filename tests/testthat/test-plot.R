@@ -123,3 +123,24 @@ test_that("plot.clarify_est() checks its arguments", {
                       verbose = FALSE)
   expect_warning(plot(setx_fd, var = "age"), "gnoring")
 })
+
+test_that("plot.clarify_adrf() passes ... to geom_line()", {
+  mdata <- readRDS(test_path("fixtures", "mdata.rds"))
+
+  fit <- lm(re78 ~ treat * age + educ, data = mdata)
+
+  set.seed(123)
+  s <- sim(fit, n = 20)
+
+  e <- sim_adrf(s, "age", at = c(20, 30, 40), verbose = FALSE)
+  e_by <- sim_adrf(s, "age", at = c(20, 30, 40), by = ~treat, verbose = FALSE)
+
+  for (obj in list(e, e_by)) {
+    p <- plot(obj, linewidth = 2, linetype = "dashed")
+
+    line_layer <- Filter(function(l) inherits(l$geom, "GeomLine"), p$layers)[[1L]]
+    expect_identical(line_layer$aes_params$linewidth, 2)
+    expect_identical(line_layer$aes_params$linetype, "dashed")
+    expect_no_warning(ggplot2::ggplot_build(p))
+  }
+})

@@ -9,7 +9,7 @@
 #' @param baseline `logical`; whether to include a horizontal line at `y = 0` on the plot. Default is `FALSE` for the ADRF (since 0 might not be in the range of the outcome) and `TRUE` for the AMEF.
 #' @param color the color of the line and confidence band in the plot.
 #' @param simultaneous `logical`; whether confidence bands should be simultaneous or not (i.e., for nominal coverage of the whole effect curve); default is `FALSE`, but `TRUE` is recommended. See Details at [summary.clarify_est()] for details.
-#' @param ... ignored.
+#' @param ... further arguments passed to [ggplot2::geom_line()] (e.g., `linewidth` or `linetype`).
 #'
 #' @returns
 #' A `<ggplot>` object.
@@ -86,7 +86,7 @@ plot.clarify_adrf <- function(x,
     }
 
     p <- p + geom_line(aes(y = .data$estimate),
-                       color = color)
+                       color = color, ...)
   }
   else {
     if (ci) {
@@ -97,7 +97,7 @@ plot.clarify_adrf <- function(x,
     }
 
     p <- p +
-      geom_line(aes(y = .data$estimate, color = .data$by)) +
+      geom_line(aes(y = .data$estimate, color = .data$by), ...) +
       labs(color = toString(by), fill = toString(by))
   }
 

@@ -25,7 +25,7 @@ sim_adrf(
 
 \item{var}{the name of a variable for which the ADRF or AMEF is to be computed. This variable must be present in the model supplied to \code{sim()} and must be a numeric variable taking on more than two unique values.}
 
-\item{subset}{optional; a vector used to subset the data used to compute the ADRF or AMEF. This will be evaluated within the original dataset used to fit the model using \code{\link[=subset]{subset()}}, so nonstandard evaluation is allowed.}
+\item{subset}{optional; a vector used to subset the data used to compute the ADRF or AMEF, either a logical vector with a value for each unit or a vector of row numbers. This will be evaluated within the original dataset used to fit the model, so nonstandard evaluation is allowed (e.g., \code{subset = treat == 1}).}
 
 \item{by}{a one-sided formula or character vector containing the names of variables for which to stratify the estimates. Each quantity will be computed within each level of the complete cross of the variables specified in \code{by}. The subgroups are ordered by the first variable in \code{by}, then by the second, and so on, using the order of the levels of each variable (e.g., the order of a factor's levels or of a numeric variable's values). The variables cannot contain missing values.}
 
@@ -59,6 +59,8 @@ The ADRF is composed of average marginal means across levels of the focal predic
 The AMEF is the derivative of the ADRF; if we call the derivative of the ADRF at each point a "treatment effect" (i.e., the rate at which the outcome changes corresponding to a small change in the predictor, or "treatment"), the AMEF is a function that relates the size of the treatment effect to the level of the treatment. The shape of the AMEF is usually of less importance than the value of the AMEF at each level of the predictor, which corresponds to the size of the treatment effect at the corresponding level. The AMEF is computed by computing the ADRF at each level of the focal predictor specified in \code{at}, shifting the predictor value by a tiny amount (controlled by \code{eps}), and computing the ratio of the change in the outcome to the shift, then averaging this value across all units. This quantity is related to the average marginal effect of a continuous predictor as computed by \code{\link[=sim_ame]{sim_ame()}}, but rather than average these treatment effects across all observed levels of the treatment, the AMEF is a function evaluated at each possible level of the treatment. The "tiny amount" used is \code{eps} times the standard deviation of \code{var}.
 
 Note that inference on the computed quantities treats the other variables in the model as fixed; that is, it only accounts for model-based uncertainty, not uncertainty due to sampling.
+
+To compute the ADRF or AMEF, predictions are made for copies of the dataset with \code{var} set to the values in \code{at} (two copies per value for the AMEF), stacked so that many values are handled in a single call to \code{predict()}. To limit memory use, at most \code{getOption("clarify.max_rows", 1e5)} rows are stacked at once, so with large datasets the values of \code{at} are processed in chunks. The results do not depend on this option, but a lower value uses less memory and a higher value can be faster.
 }
 \examples{
 \dontshow{if (rlang::is_installed("MatchIt")) withAutoprint(\{ # examplesIf}

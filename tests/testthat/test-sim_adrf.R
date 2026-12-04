@@ -160,3 +160,58 @@ test_that("sim_adrf() prints", {
   expect_match(out, "Average marginal effect function of `age`", all = FALSE)
   expect_false(any(grepl("rows omitted", out)))
 })
+
+test_that("sim_adrf() gives the same results however the predictions are chunked", {
+  skip_if_not_installed("patrick")
+
+  mdata <- readRDS(test_path("fixtures", "mdata.rds"))
+
+  fit <- glm(binY ~ treat * age + educ + race + re74, data = mdata,
+             family = binomial)
+
+  set.seed(123)
+  s <- sim(fit, n = 5)
+
+  at <- c(20, 25, 30, 35, 40)
+
+  patrick::with_parameters_test_that(
+    "contrast = {contrast}, by = {by_label}",
+    {
+      by <- if (by_label == "none") NULL else stats::reformulate(by_label)
+
+      e_one <- sim_adrf(s, "age", at = at, contrast = contrast, by = by,
+                        verbose = FALSE)
+
+      # Room for exactly one or two copies of the data per prediction, and
+      # less than one (each value of `at` is then predicted alone)
+      for (max_rows in nrow(mdata) * c(2, 1, .5)) {
+        rlang::local_options(clarify.max_rows = max_rows)
+
+        e_chunked <- sim_adrf(s, "age", at = at, contrast = contrast, by = by,
+                              verbose = FALSE)
+
+        expect_equal(e_chunked, e_one, ignore_attr = "family")
+      }
+    },
+    .cases = expand.grid(by_label = c("none", "race"),
+                         contrast = c("adrf", "amef"),
+                         stringsAsFactors = FALSE)
+  )
+})
+
+test_that("chunks of `at` respect the row limit", {
+  chunks <- clarify:::.chunk_at(n_at = 7, rows_per_at = 100, max_rows = 250)
+  expect_identical(unname(chunks), list(1:2, 3:4, 5:6, 7L))
+
+  chunks <- clarify:::.chunk_at(n_at = 3, rows_per_at = 1000, max_rows = 10)
+  expect_identical(unname(chunks), list(1L, 2L, 3L))
+
+  chunks <- clarify:::.chunk_at(n_at = 3, rows_per_at = 10, max_rows = 1e5)
+  expect_identical(unname(chunks), list(1:3))
+
+  mdata <- readRDS(test_path("fixtures", "mdata.rds"))
+  s <- sim(lm(re78 ~ treat + age, data = mdata), n = 5)
+
+  rlang::local_options(clarify.max_rows = "a")
+  expect_error(sim_adrf(s, "age", n = 3, verbose = FALSE), "clarify.max_rows")
+})

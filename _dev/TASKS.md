@@ -2,12 +2,15 @@
 
 ## To Do
 
-- Remaining proposals in `_dev/audit-2026-12-03.md` (each heading there is marked open or done): stacking the `at` values in `sim_adrf()` (about 3x faster), one helper for the setup shared by `sim_ame()`, `sim_adrf()`, and `sim_setx()`, *future* parallelization, a guard for vector degrees of freedom, the unreachable branch in `add_quotes()`, and the documentation items in section 10 (noted 2026-12-03; updated 2026-12-04).
+- Remaining proposals in `_dev/audit-2026-12-03.md` (each heading there is marked open or done): one helper for the setup shared by `sim_ame()`, `sim_adrf()`, and `sim_setx()`, and supporting `reference = TRUE` in the grouped density plots of `plot.clarify_setx()` (noted 2026-12-03; updated 2026-12-04).
+- On hold: move parallel processing from *pbapply* to *future* and *progressr*, staged over two releases. The plan, with the decisions already made, is in `_dev/plan-future-progressr.md` (noted 2026-12-04).
 - Consider converting the per-model blocks in `tests/testthat/test-sim.R` and `tests/testthat/test-sim_ame.R` (24 near-identical copies, one per model class) to *patrick* cases with a per-case `skip_if_not_installed()` (noted 2026-12-03).
-- The `method = "optimal"` branches of `summary.clarify_est()` and `confint.clarify_est()` are unreachable because `match_arg()` allows only `"quantile"` and `"wald"`. Kept deliberately in case the option is added back (noted 2026-12-03).
 
 ## Done
 
+- Documentation items from the audit: the multiple-imputation paragraph in `vignette("clarify")` cites Miles (2016) for the "combine then predict" approach and describes when it matches Rubin's rules; `subset` wording in `?sim_ame` and `?sim_adrf`; `plot.clarify_adrf()` passes `...` to `geom_line()` (2026-12-04).
+- `sim_ame()` and `sim_adrf()` share one chunked prediction helper, `.make_avg_pred_fun()`, so `sim_ame()` grids also respect `clarify.max_rows` (2026-12-04).
+- `sim_adrf()` predicts stacked copies of the data for several values of `at` at once, in chunks bounded by `getOption("clarify.max_rows", 1e5)` rows (2 to 10 times faster); `sim()` uses the smallest degrees of freedom when several are returned; dropped the dead-code items from the audit (dead code stays) (2026-12-04).
 - `NA` draws are treated conservatively in quantile-based inference (as if outside the intervals, at an adjusted level; p-values adjusted to match), consistently between pointwise and simultaneous inference; Wald inference errors on `NA` or infinite draws; warnings give counts (2026-12-03).
 - From the audit review: AMEF with `by` predicts once per `at` value (about 3x faster with 3 subgroups); one `.compute_contrast()` helper in `sim_ame()`; partial subsets of `sim_setx()` output drop the `clarify_setx` class; single-row `sim_setx()` estimates are named by their settings; `check_sim_apply_wrapper_ready()` takes the wrapper name from its caller (2026-12-03).
 - Audited the package (2026-12-03): fixed arithmetic with per-estimate vectors, `subset` scoping after `misim()`, `NA` Wald intervals, p-values above 1, a doubled warning, ignored contrasts without a warning, nonpositive `t` degrees of freedom, unreachable `vcov` dimension errors, identical rows in `sim_setx()`, and about 40 documentation errors and typos in the help pages, vignettes, and README; removed unused weights extraction and variables. Larger proposals are in `_dev/audit-2026-12-03.md`.

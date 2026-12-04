@@ -409,3 +409,20 @@ test_that("wrappers name themselves in errors when called through do.call()", {
 
   expect_error(sim_ame(verbose = FALSE), "must be supplied")
 })
+
+test_that("a single degrees of freedom is used when several are returned", {
+  expect_identical(clarify:::.single_df(c(10, 20, Inf)), 10)
+  expect_identical(clarify:::.single_df(c(NA, 5)), 5)
+  expect_identical(clarify:::.single_df(NA_real_), Inf)
+  expect_identical(clarify:::.single_df(NULL), Inf)
+  expect_identical(clarify:::.single_df(Inf), Inf)
+
+  mdata <- readRDS(test_path("fixtures", "mdata.rds"))
+  fit <- lm(re78 ~ treat + age, data = mdata)
+
+  local_mocked_bindings(get_df = function(...) c(30, 10, Inf), .package = "insight")
+
+  s <- sim(fit, n = 5)
+  expect_identical(attr(s, "dist"), "t(10)")
+  expect_good_clarify_sim(s)
+})

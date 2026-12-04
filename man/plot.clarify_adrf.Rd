@@ -30,7 +30,7 @@
 
 \item{simultaneous}{\code{logical}; whether confidence bands should be simultaneous or not (i.e., for nominal coverage of the whole effect curve); default is \code{FALSE}, but \code{TRUE} is recommended. See Details at \code{\link[=summary.clarify_est]{summary.clarify_est()}} for details.}
 
-\item{...}{ignored.}
+\item{...}{further arguments passed to \code{\link[ggplot2:geom_line]{ggplot2::geom_line()}} (e.g., \code{linewidth} or \code{linetype}).}
 }
 \value{
 A \verb{<ggplot>} object.

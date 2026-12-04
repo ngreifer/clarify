@@ -4,7 +4,7 @@
 #'
 #' @inheritParams sim_apply
 #' @param var either the names of the variables for which marginal effects are to be computed or a named list containing the values the variables should take. See Details.
-#' @param subset optional; a vector used to subset the data used to compute the marginal effects. This will be evaluated within the original dataset used to fit the model using [subset()], so nonstandard evaluation is allowed.
+#' @param subset optional; a vector used to subset the data used to compute the marginal effects, either a logical vector with a value for each unit or a vector of row numbers. This will be evaluated within the original dataset used to fit the model, so nonstandard evaluation is allowed (e.g., `subset = treat == 1`).
 #' @param by a one-sided formula or character vector containing the names of
 #'   variables for which to stratify the estimates. Each quantity will be
 #'   computed within each level of the complete cross of the variables specified
@@ -53,6 +53,8 @@
 #' The difference between using `by` or `subset` vs. `var` is that `by` and `subset` subset the data when computing the requested quantity, whereas `var` sets the corresponding variable to a given value for all units. For example, using `by = ~v` computes the quantity of interest separately for each subset of the data defined by `v`, whereas setting `var = list(., "v")` computes the quantity of interest for all units setting their value of `v` to its unique values. The resulting quantities have different interpretations. Both `by` and `var` can be used simultaneously.
 #'
 #' Note that inference on the computed quantities treats the other variables in the model as fixed; that is, it only accounts for model-based uncertainty, not uncertainty due to sampling.
+#'
+#' To compute the quantities, predictions are made for copies of the dataset with the variables in `var` set to each combination of their values (two copies per combination for an average marginal effect), stacked so that many combinations are handled in a single call to `predict()`. To limit memory use, at most `getOption("clarify.max_rows", 1e5)` rows are stacked at once, so with large datasets or many combinations the combinations are processed in chunks. The results do not depend on this option, but a lower value uses less memory and a higher value can be faster.
 #'
 #' ## Effect measures
 #'
@@ -281,11 +283,14 @@ sim_ame <- function(sim,
   sim$fit <- .attach_pred_data_to_fit(sim$fit, by = by, index.sub = index.sub,
                                       env = parent.frame(), is_fitlist = is_misim)
 
+  n_by <- 1L
   if (is_not_null(by)) {
     by_grid <- .get_by_grid_from_fit(sim$fit)
     by_levels <- .by_labels(by_grid)
     n_by <- length(by_levels)
   }
+
+  max_rows <- .get_max_rows()
 
   #Test to make sure compatible
   if (is_misim) {
@@ -348,28 +353,9 @@ sim_ame <- function(sim,
     }
 
     if (is_null(by)) {
-      FUN <- function(fit) {
-        dat <- .get_pred_data_from_fit(fit)
-        m <- nrow(dat)
-
-        # Extend dataset for combination of vars_grid
-        dat <- dat[rep.int(seq_len(m), nrow(vars_grid)),, drop = FALSE]
-
-        for (v in vars) {
-          dat[[v]][] <- rep(vars_grid[[v]], each = m)
-        }
-
-        in_v <- lapply(seq_len(nrow(vars_grid)), function(i) {
-          (i - 1) * m + seq_len(m)
-        })
-
-        p <- clarify_predict(fit, newdata = dat, group = outcome, type = type, ...) |>
-          .get_p()
-
-        vapply(in_v, function(in_v_i) {
-          mean(p[in_v_i])
-        }, numeric(1L))
-      }
+      FUN <- .make_avg_pred_fun(settings = vars_grid, by = by, n_by = n_by,
+                                outcome = outcome, type = type,
+                                max_rows = max_rows, ...)
 
       out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)
 
@@ -383,32 +369,9 @@ sim_ame <- function(sim,
       })
     }
     else {
-      FUN <- function(fit) {
-        dat <- .get_pred_data_from_fit(fit)
-        by_var <- .get_by_from_fit(fit)
-        m <- nrow(dat)
-
-        # Extend dataset for combination of vars_grid
-        dat2 <- dat[rep.int(seq_len(m), nrow(vars_grid)),, drop = FALSE]
-
-        for (v in vars) {
-          dat2[[v]][] <- rep(vars_grid[[v]], each = m)
-        }
-
-        p <- clarify_predict(fit, newdata = dat2, group = outcome, type = type, ...) |>
-          .get_p()
-
-        in_v <- lapply(seq_len(nrow(vars_grid)), function(i) {
-          (i - 1) * m + seq_len(m)
-        })
-
-        unlist(lapply(seq_len(n_by), function(b) {
-          in_b <- which(by_var == b)
-          vapply(in_v, function(in_v_i) {
-            mean(p[in_v_i][in_b])
-          }, numeric(1L))
-        }))
-      }
+      FUN <- .make_avg_pred_fun(settings = vars_grid, by = by, n_by = n_by,
+                                outcome = outcome, type = type,
+                                max_rows = max_rows, ...)
 
       out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)
 
@@ -451,64 +414,30 @@ sim_ame <- function(sim,
 
     vars_grid <- do.call("expand.grid", vals[-cv])
 
+    # With no other variables set, a single setting with nothing set
+    settings <- {
+      if (nrow(vars_grid) == 0L) data.frame(row.names = 1L)
+      else vars_grid
+    }
+
     eps <- eps * sd(var_val[[cv]])
 
     if (is_null(by)) {
       if (nrow(vars_grid) == 0L) {
-        FUN <- function(fit) {
-          dat <- .get_pred_data_from_fit(fit)
-          ind <- seq_len(nrow(dat))
-
-          # Double dataset for numeric derivative
-          dat <- dat[rep.int(ind, 2L), , drop = FALSE]
-          dat[[vars[cv]]][ind] <- dat[[vars[cv]]][ind] - eps / 2
-          dat[[vars[cv]]][-ind] <- dat[[vars[cv]]][-ind] + eps / 2
-
-          p <- clarify_predict(fit, newdata = dat, group = outcome, type = type, ...) |>
-            .get_p()
-
-          m0 <- mean(p[ind])
-          m1 <- mean(p[-ind])
-
-          (m1 - m0) / eps
-        }
+        FUN <- .make_avg_pred_fun(settings = settings, shift_var = vars[cv],
+                                  shifts = c(-eps / 2, eps / 2), by = by,
+                                  n_by = n_by, outcome = outcome, type = type,
+                                  max_rows = max_rows, ...)
 
         out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)
 
         names(out) <- sprintf("E[dY/d(%s)]", vars[cv])
       }
       else {
-        FUN <- function(fit) {
-          dat <- .get_pred_data_from_fit(fit)
-          m <- nrow(dat)
-
-          # Extend dataset for combination of vars_grid
-          dat <- dat[rep.int(seq_len(m), nrow(vars_grid)),, drop = FALSE]
-          ind2 <- seq_len(nrow(dat))
-
-          for (v in vars[-cv]) {
-            dat[[v]][] <- rep(vars_grid[[v]], each = m)
-          }
-
-          in_v <- lapply(seq_len(nrow(vars_grid)), function(i) {
-            (i - 1L) * m + seq_len(m)
-          })
-
-          # Double dataset for numeric derivative
-          dat <- dat[rep.int(ind2, 2L), , drop = FALSE]
-
-          dat[[vars[cv]]][ind2] <- dat[[vars[cv]]][ind2] - eps / 2
-          dat[[vars[cv]]][-ind2] <- dat[[vars[cv]]][-ind2] + eps / 2
-
-          p <- clarify_predict(fit, newdata = dat, group = outcome, type = type, ...) |>
-            .get_p()
-
-          vapply(in_v, function(in_v_i) {
-            m0 <- mean(p[ind2][in_v_i])
-            m1 <- mean(p[-ind2][in_v_i])
-            (m1 - m0) / eps
-          }, numeric(1L))
-        }
+        FUN <- .make_avg_pred_fun(settings = settings, shift_var = vars[cv],
+                                  shifts = c(-eps / 2, eps / 2), by = by,
+                                  n_by = n_by, outcome = outcome, type = type,
+                                  max_rows = max_rows, ...)
 
         out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)
 
@@ -519,29 +448,10 @@ sim_ame <- function(sim,
     }
     else {
       if (nrow(vars_grid) == 0L) {
-        FUN <- function(fit) {
-          dat <- .get_pred_data_from_fit(fit)
-          by_var <- .get_by_from_fit(fit)
-          ind <- seq_len(nrow(dat))
-
-          # Double dataset for numeric derivative
-          dat <- dat[rep.int(ind, 2L), , drop = FALSE]
-          dat[[vars[cv]]][ind] <- dat[[vars[cv]]][ind] - eps / 2
-          dat[[vars[cv]]][-ind] <- dat[[vars[cv]]][-ind] + eps / 2
-
-          p <- clarify_predict(fit, newdata = dat, group = outcome, type = type, ...) |>
-            .get_p()
-
-          vapply(seq_len(n_by), function(b) {
-            in_b <- which(by_var == b)
-
-            m0 <- mean(p[ind][in_b])
-            m1 <- mean(p[-ind][in_b])
-
-            (m1 - m0) / eps
-          }, numeric(1L))
-
-        }
+        FUN <- .make_avg_pred_fun(settings = settings, shift_var = vars[cv],
+                                  shifts = c(-eps / 2, eps / 2), by = by,
+                                  n_by = n_by, outcome = outcome, type = type,
+                                  max_rows = max_rows, ...)
 
         out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)
 
@@ -549,41 +459,10 @@ sim_ame <- function(sim,
 
       }
       else {
-        FUN <- function(fit) {
-          dat <- .get_pred_data_from_fit(fit)
-          by_var <- .get_by_from_fit(fit)
-          m <- nrow(dat)
-
-          # Extend dataset for combination of vars_grid
-          dat <- dat[rep.int(seq_len(m), nrow(vars_grid)),, drop = FALSE]
-          ind2 <- seq_len(nrow(dat))
-
-          for (v in vars[-cv]) {
-            dat[[v]][] <- rep(vars_grid[[v]], each = m)
-          }
-
-          in_v <- lapply(seq_len(nrow(vars_grid)), function(i) {
-            (i - 1L) * m + seq_len(m)
-          })
-
-          # Double dataset for numeric derivative
-          dat <- dat[rep.int(ind2, 2L), , drop = FALSE]
-
-          dat[[vars[cv]]][ind2] <- dat[[vars[cv]]][ind2] - eps / 2
-          dat[[vars[cv]]][-ind2] <- dat[[vars[cv]]][-ind2] + eps / 2
-
-          p <- clarify_predict(fit, newdata = dat, group = outcome, type = type, ...) |>
-            .get_p()
-
-          unlist(lapply(seq_len(n_by), function(b) {
-            in_b <- which(by_var == b)
-            vapply(in_v, function(in_v_i) {
-              m0 <- mean(p[ind2][in_v_i][in_b])
-              m1 <- mean(p[-ind2][in_v_i][in_b])
-              (m1 - m0) / eps
-            }, numeric(1L))
-          }))
-        }
+        FUN <- .make_avg_pred_fun(settings = settings, shift_var = vars[cv],
+                                  shifts = c(-eps / 2, eps / 2), by = by,
+                                  n_by = n_by, outcome = outcome, type = type,
+                                  max_rows = max_rows, ...)
 
         out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)
 
@@ -668,6 +547,103 @@ sim_ame <- function(sim,
            (p1 < p0) * (p1 / p0 - 1),
          "or" = (p1 / (1 - p1)) / (p0 / (1 - p0)),
          "log(or)" = log((p1 / (1 - p1)) / (p0 / (1 - p0))))
+}
+
+# Returns a function of a model fit, for use as `FUN` in `sim_apply()`, that
+# averages predictions within each subgroup for each row of `settings`, with
+# the variables in `settings` set to that row's values. When `shifts` has two
+# values, it instead returns the average derivative with respect to
+# `shift_var`: the difference between predictions with `shift_var` shifted by
+# `shifts[2]` and by `shifts[1]`, divided by `diff(shifts)`. Copies of the
+# data are stacked so that several rows of `settings` are predicted in one
+# call, with at most `max_rows` rows per call. The output is subgroup-major.
+# The function is built here rather than in the calling function so that it
+# does not carry the caller's environment (e.g., all the simulations) to
+# parallel workers.
+.make_avg_pred_fun <- function(settings, shift_var = NULL, shifts = 0, by = NULL,
+                               n_by = 1L, outcome = NULL, type = NULL,
+                               max_rows = 1e5, ...) {
+  predict_args <- list(...)
+  n_settings <- nrow(settings)
+  n_copies <- length(shifts)
+
+  function(fit) {
+    dat <- .get_pred_data_from_fit(fit)
+    m <- nrow(dat)
+
+    if (is_null(by)) {
+      groups <- list(seq_len(m))
+    }
+    else {
+      by_var <- .get_by_from_fit(fit)
+      groups <- lapply(seq_len(n_by), function(b) which(by_var == b))
+    }
+
+    # Rows are groups, columns are rows of `settings`
+    est <- matrix(NA_real_, nrow = length(groups), ncol = n_settings)
+
+    for (chunk in .chunk_at(n_settings, m * n_copies, max_rows)) {
+      # The setting of each stacked copy of the data
+      copy_setting <- rep(chunk, each = n_copies)
+
+      newdat <- dat[rep.int(seq_len(m), length(copy_setting)), , drop = FALSE]
+
+      for (v in names(settings)) {
+        newdat[[v]][] <- rep(settings[[v]][copy_setting], each = m)
+      }
+
+      if (n_copies > 1L) {
+        newdat[[shift_var]][] <- newdat[[shift_var]] +
+          rep(rep(shifts, times = length(chunk)), each = m)
+      }
+
+      p <- do.call("clarify_predict",
+                   c(list(fit, newdata = newdat, group = outcome, type = type),
+                     predict_args)) |>
+        .get_p()
+
+      if (length(p) != nrow(newdat)) {
+        arg::err("not all units received a predicted value, suggesting a bug")
+      }
+
+      p <- matrix(p, nrow = m)
+
+      # Rows are stacked copies, columns are groups
+      means <- vapply(groups, function(g) {
+        colMeans(p[g, , drop = FALSE])
+      }, numeric(length(copy_setting))) |>
+        matrix(nrow = length(copy_setting))
+
+      est[, chunk] <- {
+        if (n_copies > 1L)
+          t(means[c(FALSE, TRUE), , drop = FALSE] - means[c(TRUE, FALSE), , drop = FALSE]) / diff(shifts)
+        else
+          t(means)
+      }
+    }
+
+    t(est) |>
+      as.vector()
+  }
+}
+
+# Maximum number of rows of stacked data per prediction
+.get_max_rows <- function() {
+  max_rows <- getOption("clarify.max_rows", 1e5)
+
+  if (!is.numeric(max_rows) || length(max_rows) != 1L || is.na(max_rows) || max_rows < 1) {
+    arg::err("the {.code clarify.max_rows} option must be a single number of at least 1")
+  }
+
+  max_rows
+}
+
+# Splits the indices of the settings into consecutive chunks whose stacked
+# data have at most `max_rows` rows, with at least one setting in each chunk
+.chunk_at <- function(n_at, rows_per_at, max_rows) {
+  size <- max(1L, floor(max_rows / rows_per_at))
+
+  split(seq_len(n_at), ceiling(seq_len(n_at) / size))
 }
 
 .rename_contrast <- function(x) {

@@ -23,7 +23,7 @@ sim_ame(
 
 \item{var}{either the names of the variables for which marginal effects are to be computed or a named list containing the values the variables should take. See Details.}
 
-\item{subset}{optional; a vector used to subset the data used to compute the marginal effects. This will be evaluated within the original dataset used to fit the model using \code{\link[=subset]{subset()}}, so nonstandard evaluation is allowed.}
+\item{subset}{optional; a vector used to subset the data used to compute the marginal effects, either a logical vector with a value for each unit or a vector of row numbers. This will be evaluated within the original dataset used to fit the model, so nonstandard evaluation is allowed (e.g., \code{subset = treat == 1}).}
 
 \item{by}{a one-sided formula or character vector containing the names of
 variables for which to stratify the estimates. Each quantity will be
@@ -111,6 +111,8 @@ A marginal effect is the instantaneous rate of change corresponding to changing 
 The difference between using \code{by} or \code{subset} vs. \code{var} is that \code{by} and \code{subset} subset the data when computing the requested quantity, whereas \code{var} sets the corresponding variable to a given value for all units. For example, using \code{by = ~v} computes the quantity of interest separately for each subset of the data defined by \code{v}, whereas setting \code{var = list(., "v")} computes the quantity of interest for all units setting their value of \code{v} to its unique values. The resulting quantities have different interpretations. Both \code{by} and \code{var} can be used simultaneously.
 
 Note that inference on the computed quantities treats the other variables in the model as fixed; that is, it only accounts for model-based uncertainty, not uncertainty due to sampling.
+
+To compute the quantities, predictions are made for copies of the dataset with the variables in \code{var} set to each combination of their values (two copies per combination for an average marginal effect), stacked so that many combinations are handled in a single call to \code{predict()}. To limit memory use, at most \code{getOption("clarify.max_rows", 1e5)} rows are stacked at once, so with large datasets or many combinations the combinations are processed in chunks. The results do not depend on this option, but a lower value uses less memory and a higher value can be faster.
 \subsection{Effect measures}{
 
 The effect measures specified in \code{contrast} are defined below. Typically only

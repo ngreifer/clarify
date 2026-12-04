@@ -4,7 +4,7 @@
 #'
 #' @inheritParams sim_apply
 #' @param var the name of a variable for which the ADRF or AMEF is to be computed. This variable must be present in the model supplied to `sim()` and must be a numeric variable taking on more than two unique values.
-#' @param subset optional; a vector used to subset the data used to compute the ADRF or AMEF. This will be evaluated within the original dataset used to fit the model using [subset()], so nonstandard evaluation is allowed.
+#' @param subset optional; a vector used to subset the data used to compute the ADRF or AMEF, either a logical vector with a value for each unit or a vector of row numbers. This will be evaluated within the original dataset used to fit the model, so nonstandard evaluation is allowed (e.g., `subset = treat == 1`).
 #' @param by a one-sided formula or character vector containing the names of variables for which to stratify the estimates. Each quantity will be computed within each level of the complete cross of the variables specified in `by`. The subgroups are ordered by the first variable in `by`, then by the second, and so on, using the order of the levels of each variable (e.g., the order of a factor's levels or of a numeric variable's values). The variables cannot contain missing values.
 #' @param contrast a string naming the type of quantity to be produced: `"adrf"` for the ADRF (the default) or `"amef"` for the AMEF.
 #' @param at the levels of the variable named in `var` at which to evaluate the ADRF or AMEF. Should be a vector of numeric values corresponding to possible levels of `var`. If `NULL`, will be set to `n` equally spaced values from the lowest to the highest observed value of `var`.
@@ -20,6 +20,8 @@
 #' The AMEF is the derivative of the ADRF; if we call the derivative of the ADRF at each point a "treatment effect" (i.e., the rate at which the outcome changes corresponding to a small change in the predictor, or "treatment"), the AMEF is a function that relates the size of the treatment effect to the level of the treatment. The shape of the AMEF is usually of less importance than the value of the AMEF at each level of the predictor, which corresponds to the size of the treatment effect at the corresponding level. The AMEF is computed by computing the ADRF at each level of the focal predictor specified in `at`, shifting the predictor value by a tiny amount (controlled by `eps`), and computing the ratio of the change in the outcome to the shift, then averaging this value across all units. This quantity is related to the average marginal effect of a continuous predictor as computed by [sim_ame()], but rather than average these treatment effects across all observed levels of the treatment, the AMEF is a function evaluated at each possible level of the treatment. The "tiny amount" used is `eps` times the standard deviation of `var`.
 #'
 #' Note that inference on the computed quantities treats the other variables in the model as fixed; that is, it only accounts for model-based uncertainty, not uncertainty due to sampling.
+#'
+#' To compute the ADRF or AMEF, predictions are made for copies of the dataset with `var` set to the values in `at` (two copies per value for the AMEF), stacked so that many values are handled in a single call to `predict()`. To limit memory use, at most `getOption("clarify.max_rows", 1e5)` rows are stacked at once, so with large datasets the values of `at` are processed in chunks. The results do not depend on this option, but a lower value uses less memory and a higher value can be faster.
 #'
 #' @returns
 #' A `<clarify_adrf>` object, which inherits from `<clarify_est>` and is similar to the output of `sim_apply()`, with the additional attributes `"var"` containing the variable named in `var`, `"by"` containing the names of the variables specified in `by` (if any), `"at"` containing values at which the ADRF or AMEF is evaluated, `"contrast"` containing the argument supplied to `contrast`, `"response"` containing the name of the outcome, `"family"` containing the family of the model (if one can be extracted with [insight::get_family()]), and `"type"` containing the argument supplied to `type`. When `by` is specified, the attribute `"by_grid"` contains a data frame with a row for each subgroup and a column for each variable in `by`, with each variable keeping its original type (e.g., factor levels are retained), and the attribute `"by_id"` contains, for each estimate, the row of `"by_grid"` corresponding to the subgroup in which it was computed. These allow the subgroups to be identified without parsing the names of the estimates. For an ADRF, the average marginal means will be named `E[Y({v})]`, where `{v}` is replaced with the values in `at`. For an AMEF, the average marginal effects will be named `E[dY/d({x})|{a}]` where `{x}` is replaced with `var` and `{a}` is replaced by the values in `at`. When `by` is specified, the subgroup is added to the names, e.g., `E[Y({v})|{b}]` and `E[dY/d({x})|{a},{b}]`, where `{b}` is a comma-separated list of the values of the `by` variables.
@@ -132,6 +134,7 @@ sim_adrf <- function(sim,
   sim$fit <- .attach_pred_data_to_fit(sim$fit, by = by, index.sub = index.sub,
                                       env = parent.frame(), is_fitlist = is_misim)
 
+  n_by <- 1L
   if (is_not_null(by)) {
     by_grid <- .get_by_grid_from_fit(sim$fit)
     by_levels <- .by_labels(by_grid)
@@ -196,118 +199,45 @@ sim_adrf <- function(sim,
     at <- sort(at)
   }
 
-  if (contrast == "adrf") {
-    if (is_null(by)) {
-      FUN <- function(fit) {
-        dat <- .get_pred_data_from_fit(fit)
-        vapply(at, function(x) {
-          dat[[var]][] <- x
-
-          clarify_predict(fit, newdata = dat, group = outcome, type = type, ...) |>
-            .get_p() |>
-            mean()
-        }, numeric(1L))
-      }
-
-      out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)
-      names(out) <- sprintf("E[Y(%s)]", at)
-      attr(out, "at") <- at
-    }
-    else {
-      FUN <- function(fit) {
-        dat <- .get_pred_data_from_fit(fit)
-        by_var <- .get_by_from_fit(fit)
-
-        unlist(lapply(seq_len(n_by), function(b) {
-          in_b <- by_var == b
-
-          vapply(at, function(x) {
-            dat[[var]][] <- x
-            clarify_predict(fit, newdata = dat[in_b,, drop = FALSE],
-                            group = outcome, type = type, ...) |>
-              .get_p() |>
-              mean()
-          }, numeric(1L))
-        }))
-      }
-
-      out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)
-
-      names(out) <- unlist(lapply(by_levels, function(b) sprintf("E[Y(%s)|%s]", at, b)))
-
-      out <- .attach_by_to_est(out, by_grid, n_per_by = length(at))
-      attr(out, "at") <- rep.int(at, n_by)
-    }
-  }
-  else if (contrast == "amef") {
+  if (contrast == "amef") {
     arg::arg_number(eps)
     arg::arg_gt(eps, 0)
     eps <- eps * sd(var_val)
+  }
 
-    if (is_null(by)) {
-      FUN <- function(fit) {
-        dat <- .get_pred_data_from_fit(fit)
-        ind <- seq_len(nrow(dat))
-        dat2 <- dat[c(ind, ind), , drop = FALSE]
+  settings <- data.frame(at)
+  names(settings) <- var
 
-        vapply(at, function(x) {
-          dat2[[var]][ind] <- x - eps / 2
-          dat2[[var]][-ind] <- x + eps / 2
+  if (contrast == "amef") {
+    FUN <- .make_avg_pred_fun(settings = settings, shift_var = var,
+                              shifts = c(-eps / 2, eps / 2), by = by, n_by = n_by,
+                              outcome = outcome, type = type,
+                              max_rows = .get_max_rows(), ...)
+  }
+  else {
+    FUN <- .make_avg_pred_fun(settings = settings, by = by, n_by = n_by,
+                              outcome = outcome, type = type,
+                              max_rows = .get_max_rows(), ...)
+  }
 
-          p <- clarify_predict(fit, newdata = dat2, group = outcome, type = type, ...) |>
-            .get_p()
+  out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)
 
-          m0 <- mean(p[ind])
-          m1 <- mean(p[-ind])
-
-          (m1 - m0) / eps
-        }, numeric(1L))
-      }
-
-      out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)
-      names(out) <- sprintf("E[dY/d(%s)|%s]", var, at)
-
-      attr(out, "at") <- at
+  if (is_null(by)) {
+    names(out) <- {
+      if (contrast == "adrf") sprintf("E[Y(%s)]", at)
+      else sprintf("E[dY/d(%s)|%s]", var, at)
     }
-    else {
-      FUN <- function(fit) {
-        dat <- .get_pred_data_from_fit(fit)
-        by_var <- .get_by_from_fit(fit)
-        ind <- seq_len(nrow(dat))
-        dat2 <- dat[c(ind, ind), , drop = FALSE]
 
-        in_b <- lapply(seq_len(n_by), function(b) which(by_var == b))
+    attr(out, "at") <- at
+  }
+  else {
+    names(out) <- unlist(lapply(by_levels, function(b) {
+      if (contrast == "adrf") sprintf("E[Y(%s)|%s]", at, b)
+      else sprintf("E[dY/d(%s)|%s,%s]", var, at, b)
+    }))
 
-        # Predict once for each value of `at`, then average within each
-        # subgroup; rows are subgroups and columns are values of `at`
-        amef <- vapply(at, function(x) {
-          dat2[[var]][ind] <- x - eps / 2
-          dat2[[var]][-ind] <- x + eps / 2
-
-          p <- clarify_predict(fit, newdata = dat2, group = outcome, type = type, ...) |>
-            .get_p()
-
-          p0 <- p[ind]
-          p1 <- p[-ind]
-
-          vapply(in_b, function(in_b_i) {
-            (mean(p1[in_b_i]) - mean(p0[in_b_i])) / eps
-          }, numeric(1L))
-        }, numeric(n_by))
-
-        # Subgroup-major order, matching the names below
-        matrix(amef, nrow = n_by) |>
-          t() |>
-          as.vector()
-      }
-
-      out <- sim_apply(sim, FUN = FUN, verbose = verbose, cl = cl)
-
-      names(out) <- unlist(lapply(by_levels, function(b) sprintf("E[dY/d(%s)|%s,%s]", var, at, b)))
-
-      out <- .attach_by_to_est(out, by_grid, n_per_by = length(at))
-      attr(out, "at") <- rep.int(at, n_by)
-    }
+    out <- .attach_by_to_est(out, by_grid, n_per_by = length(at))
+    attr(out, "at") <- rep.int(at, n_by)
   }
 
   attr(out, "var") <- var

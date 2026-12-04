@@ -11,7 +11,7 @@ clarify News and Updates
 
 * **Subsetting the output of `sim_setx()` with `[` now returns a plain `<clarify_est>` object unless all estimates are kept.** Previously, the subset kept the `<clarify_setx>` class with a reference grid that no longer matched the estimates, which made `plot()` fail after subsetting first differences.
 
-* `sim_adrf()` with `contrast = "amef"` and `by` is faster; predictions are now computed once for all subgroups rather than once per subgroup.
+* `sim_adrf()` is faster, by up to 10 times with `by`. Predictions are now made for several values of `at` at once and for all subgroups together; to limit memory use, at most `getOption("clarify.max_rows", 1e5)` rows are predicted at once. `sim_ame()` now uses the same limit; previously, it predicted all combinations of the values in `var` at once.
 
 * **The subgroups defined by `by` in `sim_ame()` and `sim_adrf()` are now ordered by the levels of each variable** (e.g., in the order of a factor's levels or a numeric variable's values). Previously, they were ordered alphabetically by their labels, so `"10"` came before `"2"`. Variables in `by` can no longer contain missing values.
 
@@ -44,6 +44,8 @@ clarify News and Updates
 * `sim()` and `misim()` now throw an informative error when the degrees of freedom supplied in `dist` are not positive, and when `vcov` is supplied as a string or function and the resulting covariance matrix does not match the coefficients.
 
 * Fixed a bug in `sim_setx()` when `x` contained identical rows.
+
+* `plot.clarify_adrf()` now passes `...` to `ggplot2::geom_line()` (e.g., to set `linewidth`); previously, `...` was ignored.
 
 * Documentation fixes, including the format of `dist` in `misim()`, the name of the `"sim_hash"` attribute, and the default extraction of coefficients and covariance matrices in `sim()` and `misim()`.
 

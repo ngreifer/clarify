@@ -38,5 +38,20 @@ get_df <- function(fit) {
     return(Inf)
   }
 
-  insight::get_df(fit, type = "wald", statistic = statistic)
+  df <- insight::get_df(fit, type = "wald", statistic = statistic)
+
+  .single_df(df)
+}
+
+# A multivariate t distribution has one degrees of freedom, so when more than
+# one value is returned (e.g., one per coefficient), the smallest is used,
+# which gives the heaviest tails; missing values are ignored
+.single_df <- function(df) {
+  df <- df[!is.na(df)]
+
+  if (is_null(df)) {
+    return(Inf)
+  }
+
+  min(df)
 }
