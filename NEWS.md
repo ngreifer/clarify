@@ -53,7 +53,7 @@ clarify News and Updates
 
 * Fixed a bug in `summary()` with `simultaneous = TRUE` in which the simultaneous p-values were calibrated in the wrong direction, making them smaller than the pointwise p-values instead of larger, and in which requesting p-values with `method = "wald"` yielded an error.
 
-* Simultaneous confidence intervals and p-values are now computed using the new *simultaneous* package, which is now a dependency. The calibrated level for quantile intervals is now computed exactly rather than by a numerical search, and the critical value for Wald intervals is computed more precisely, so results may differ slightly from those of previous versions. Simulations that yield `NA` or infinite values no longer cause an error.
+* Simultaneous confidence intervals and p-values are now computed using code from the [*simultaneous*](https://github.com/ngreifer/simultaneous) package, which is included in *clarify* until *simultaneous* is available on CRAN. The calibrated level for quantile intervals is now computed exactly rather than by a numerical search, and the critical value for Wald intervals is computed more precisely, so results may differ slightly from those of previous versions. Simulations that yield `NA` or infinite values no longer cause an error.
 
 # *clarify* 0.2.3
 

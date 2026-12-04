@@ -27,8 +27,7 @@ Imports:
     cli (>= 3.6.5),
     rlang (>= 1.1.6),
     insight (>= 1.4.2),
-    marginaleffects (>= 1.0.0),
-    simultaneous (>= 0.1.0)
+    marginaleffects (>= 1.0.0)
 Suggests: 
     testthat (>= 3.0.0),
     patrick (>= 0.3.0),

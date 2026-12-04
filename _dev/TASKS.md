@@ -2,12 +2,14 @@
 
 ## To Do
 
+- When *simultaneous* is on CRAN, delete `R/simultaneous.R` (a verbatim copy of its code, commit `fc3346b`), add `simultaneous` to Imports, and add `simultaneous::` back to the calls to `simultaneous_ci()` and `calibrate_p_value()` in `R/summary.clarify_est.R` and `tests/testthat/test-summary.R`; also restore links to its help pages in `?summary.clarify_est` and update the NEWS item (noted 2026-12-04).
 - Remaining proposals in `_dev/audit-2026-12-03.md` (each heading there is marked open or done): one helper for the setup shared by `sim_ame()`, `sim_adrf()`, and `sim_setx()`, and supporting `reference = TRUE` in the grouped density plots of `plot.clarify_setx()` (noted 2026-12-03; updated 2026-12-04).
 - On hold: move parallel processing from *pbapply* to *future* and *progressr*, staged over two releases. The plan, with the decisions already made, is in `_dev/plan-future-progressr.md` (noted 2026-12-04).
 - Consider converting the per-model blocks in `tests/testthat/test-sim.R` and `tests/testthat/test-sim_ame.R` (24 near-identical copies, one per model class) to *patrick* cases with a per-case `skip_if_not_installed()` (noted 2026-12-03).
 
 ## Done
 
+- Copied the code of *simultaneous* (not yet on CRAN) into `R/simultaneous.R` and removed it from Imports; results are identical to calling the package (2026-12-04).
 - Documentation items from the audit: the multiple-imputation paragraph in `vignette("clarify")` cites Miles (2016) for the "combine then predict" approach and describes when it matches Rubin's rules; `subset` wording in `?sim_ame` and `?sim_adrf`; `plot.clarify_adrf()` passes `...` to `geom_line()` (2026-12-04).
 - `sim_ame()` and `sim_adrf()` share one chunked prediction helper, `.make_avg_pred_fun()`, so `sim_ame()` grids also respect `clarify.max_rows` (2026-12-04).
 - `sim_adrf()` predicts stacked copies of the data for several values of `at` at once, in chunks bounded by `getOption("clarify.max_rows", 1e5)` rows (2 to 10 times faster); `sim()` uses the smallest degrees of freedom when several are returned; dropped the dead-code items from the audit (dead code stays) (2026-12-04).

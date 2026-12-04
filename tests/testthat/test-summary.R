@@ -16,7 +16,7 @@ test_that("simultaneous quantile intervals and p-values agree with each other", 
   ci_s <- confint(e, simultaneous = TRUE)
 
   expect_equal(unname(ci_s),
-               unname(simultaneous::simultaneous_ci(draws = draws,
+               unname(clarify:::simultaneous_ci(draws = draws,
                                                     quantile_type = 8)),
                ignore_attr = TRUE)
 
@@ -116,7 +116,7 @@ test_that("inference treats NA draws as falling outside the intervals", {
   }, "values are present")
 
   expect_equal(unname(ci_s),
-               unname(simultaneous::simultaneous_ci(draws = draws,
+               unname(clarify:::simultaneous_ci(draws = draws,
                                                     conf_level = .95 / (1 - prop_na),
                                                     quantile_type = 8)),
                ignore_attr = TRUE)
