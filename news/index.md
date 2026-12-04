@@ -1,6 +1,154 @@
 # Changelog
 
+## *clarify* 0.2.4
+
+- When `by` is supplied to [`sim_ame()`](../reference/sim_ame.md) or
+  [`sim_adrf()`](../reference/sim_adrf.md), the output now contains the
+  attributes `"by_grid"`, a data frame of the subgroups with each
+  variable keeping its original type, and `"by_id"`, which identifies
+  the subgroup of each estimate. This makes it possible to identify the
+  subgroups without parsing the names of the estimates (e.g., for use in
+  *adrftools*).
+
+- The output of [`sim_adrf()`](../reference/sim_adrf.md) now contains
+  the attributes `"response"`, `"family"`, and `"type"`.
+
+- In [`sim_setx()`](../reference/sim_setx.md), a single prediction is
+  now named by the values of the set predictors (e.g., `"treat = 1"`)
+  rather than `"1"`.
+
+- Subsetting the output of [`sim_setx()`](../reference/sim_setx.md) with
+  `[` now returns a plain `<clarify_est>` object unless all estimates
+  are kept. Previously, the subset kept the `<clarify_setx>` class with
+  a reference grid that no longer matched the estimates, which made
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) fail after
+  subsetting first differences.
+
+- [`sim_adrf()`](../reference/sim_adrf.md) is faster, by up to 10 times
+  with `by`. Predictions are now made for several values of `at` at once
+  and for all subgroups together; to limit memory use, at most
+  `getOption("clarify.max_rows", 1e5)` rows are predicted at once.
+  [`sim_ame()`](../reference/sim_ame.md) now uses the same limit;
+  previously, it predicted all combinations of the values in `var` at
+  once.
+
+- The subgroups defined by `by` in
+  [`sim_ame()`](../reference/sim_ame.md) and
+  [`sim_adrf()`](../reference/sim_adrf.md) are now ordered by the levels
+  of each variable (e.g., in the order of a factor’s levels or a numeric
+  variable’s values). Previously, they were ordered alphabetically by
+  their labels, so `"10"` came before `"2"`. Variables in `by` can no
+  longer contain missing values.
+
+- Fixed a bug in which the `"by"` attribute was missing from the output
+  of [`sim_ame()`](../reference/sim_ame.md) and
+  [`sim_adrf()`](../reference/sim_adrf.md) after
+  [`misim()`](../reference/misim.md). An error is now thrown when the
+  subgroups defined by `by` differ across imputed datasets.
+
+- Fixed a bug in [`sim_ame()`](../reference/sim_ame.md) in which
+  `contrast = "log(sr)"` was not allowed, despite being documented.
+
+- Fixed a bug in [`sim_ame()`](../reference/sim_ame.md) in which average
+  marginal effects were named `E[dY/d(NULL)]` when `var` was supplied as
+  a list, e.g., `list(x = NULL)`.
+
+- Fixed a bug in [`sim_setx()`](../reference/sim_setx.md) in which an
+  error was thrown when `x` was not supplied or when the model contained
+  an ordered factor predictor.
+
+- Fixed a bug in [`sim_apply()`](../reference/sim_apply.md) in which an
+  error was thrown when `FUN` returned no estimates for some
+  simulations, rather than replacing them with `NA`.
+
+- [`sim_apply()`](../reference/sim_apply.md) now requires `FUN` to
+  accept a `coefs` argument when the coefficients were supplied directly
+  to [`sim()`](../reference/sim.md) or
+  [`misim()`](../reference/misim.md), as documented.
+
+- Fixed a bug in which arithmetic on `<clarify_est>` objects produced
+  from different calls to [`sim()`](../reference/sim.md) did not throw
+  an error.
+
+- Fixed a bug in [`sim()`](../reference/sim.md) in which the simulated
+  coefficients were unnamed when `coefs` was named but `vcov` was not.
+
+- Fixed a bug in which arithmetic between a `<clarify_est>` object and a
+  vector with one value per estimate (e.g., `est - c(0, 1)`) applied the
+  values to the wrong simulated draws. Vectors of any other length
+  besides 1 now yield an error.
+
+- Fixed a bug in [`sim_ame()`](../reference/sim_ame.md) and
+  [`sim_adrf()`](../reference/sim_adrf.md) after
+  [`misim()`](../reference/misim.md) in which `subset` could not refer
+  to objects defined in the calling function.
+
+- `NA` values among the simulated estimates are now treated
+  conservatively in [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`confint()`](https://rdrr.io/r/stats/confint.html), and
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html). With
+  `method = "quantile"`, the draws with `NA` values are treated as if
+  they fell outside the confidence intervals, and each is counted as
+  more extreme than the null value in computing p-values; when there are
+  too many for this to be possible, the bounds are infinite. Previously,
+  these draws were dropped, which could make the intervals too narrow
+  because the draws that fail are usually extreme ones. With
+  `method = "wald"`, `NA` or infinite values now yield an error. The
+  warnings when `NA` values are produced now give the number of draws
+  affected. See the new section on missing values in
+  [`?summary.clarify_est`](../reference/summary.clarify_est.md).
+
+- Fixed a bug in [`summary()`](https://rdrr.io/r/base/summary.html) with
+  `method = "quantile"` in which p-values could exceed 1 when many
+  simulated estimates were equal to the null value.
+
+- [`sim_ame()`](../reference/sim_ame.md) now warns when `contrast` is
+  supplied but only one average adjusted prediction is requested;
+  previously, `contrast` was silently ignored.
+
+- [`sim()`](../reference/sim.md) and [`misim()`](../reference/misim.md)
+  now throw an informative error when the degrees of freedom supplied in
+  `dist` are not positive, and when `vcov` is supplied as a string or
+  function and the resulting covariance matrix does not match the
+  coefficients.
+
+- Fixed a bug in [`sim_setx()`](../reference/sim_setx.md) when `x`
+  contained identical rows.
+
+- [`plot.clarify_adrf()`](../reference/plot.clarify_adrf.md) now passes
+  `...` to
+  [`ggplot2::geom_line()`](https://ggplot2.tidyverse.org/reference/geom_path.html)
+  (e.g., to set `linewidth`); previously, `...` was ignored.
+
+- Documentation fixes, including the format of `dist` in
+  [`misim()`](../reference/misim.md), the name of the `"sim_hash"`
+  attribute, and the default extraction of coefficients and covariance
+  matrices in [`sim()`](../reference/sim.md) and
+  [`misim()`](../reference/misim.md).
+
+- Plots have been updated for *ggplot2* 4.0.0, which is now required. In
+  [`plot.clarify_adrf()`](../reference/plot.clarify_adrf.md), the
+  confidence bands are now drawn beneath the lines.
+
+- Fixed a bug in [`summary()`](https://rdrr.io/r/base/summary.html) with
+  `simultaneous = TRUE` in which the simultaneous p-values were
+  calibrated in the wrong direction, making them smaller than the
+  pointwise p-values instead of larger, and in which requesting p-values
+  with `method = "wald"` yielded an error.
+
+- Simultaneous confidence intervals and p-values are now computed using
+  code from the
+  [*simultaneous*](https://ngreifer.github.io/simultaneous/) package,
+  which is included in *clarify* until *simultaneous* is available on
+  CRAN. The calibrated level for quantile intervals is now computed
+  exactly rather than by a numerical search, and the critical value for
+  Wald intervals is computed more precisely, so results may differ
+  slightly from those of previous versions. Simulations that yield `NA`
+  or infinite values no longer cause an error.
+
 ## *clarify* 0.2.3
+
+CRAN release: 2026-06-08
 
 - Fixed a bug in the parameterization of the multivariate
   t-distribution. Thanks to Christopher Johnston for pointing it out.

@@ -21,9 +21,6 @@ sim_ame(
   cl = NULL,
   ...
 )
-
-# S3 method for class 'clarify_ame'
-print(x, digits = 4L, max.ests = 6L, ...)
 ```
 
 ## Arguments
@@ -42,17 +39,20 @@ print(x, digits = 4L, max.ests = 6L, ...)
 - subset:
 
   optional; a vector used to subset the data used to compute the
-  marginal effects. This will be evaluated within the original dataset
-  used to fit the model using
-  [`subset()`](https://rdrr.io/r/base/subset.html), so nonstandard
-  evaluation is allowed.
+  marginal effects, either a logical vector with a value for each unit
+  or a vector of row numbers. This will be evaluated within the original
+  dataset used to fit the model, so nonstandard evaluation is allowed
+  (e.g., `subset = treat == 1`).
 
 - by:
 
   a one-sided formula or character vector containing the names of
   variables for which to stratify the estimates. Each quantity will be
   computed within each level of the complete cross of the variables
-  specified in `by`.
+  specified in `by`. The subgroups are ordered by the first variable in
+  `by`, then by the second, and so on, using the order of the levels of
+  each variable (e.g., the order of a factor's levels or of a numeric
+  variable's values). The variables cannot contain missing values.
 
 - contrast:
 
@@ -60,8 +60,8 @@ print(x, digits = 4L, max.ests = 6L, ...)
   marginal means when the variable named in `var` is categorical and
   takes on two values. Allowed options include `"diff"` for the
   difference in means (also `"rd"`), `"rr"` for the risk ratio (also
-  `"irr"`), `"log(rr):` for the log risk ratio (also `"log(irr)"`),
-  `"sr"` for the survival ratio, `"log(sr):` for the log survival ratio,
+  `"irr"`), `"log(rr)"` for the log risk ratio (also `"log(irr)"`),
+  `"sr"` for the survival ratio, `"log(sr)"` for the log survival ratio,
   `"srr"` for the switch relative risk (also `"grrr"`), `"or"` for the
   odds ratio, `"log(or)"` for the log odds ratio, and `"nnt"` for the
   number needed to treat. These options are not case sensitive, but the
@@ -79,7 +79,7 @@ print(x, digits = 4L, max.ests = 6L, ...)
   the response). Passed to
   [`marginaleffects::get_predict()`](https://rdrr.io/pkg/marginaleffects/man/get_predict.html)
   and eventually to [`predict()`](https://rdrr.io/r/stats/predict.html)
-  in most cases. The default and allowable option depend on the type of
+  in most cases. The default and allowable options depend on the type of
   model supplied, but almost always corresponds to the response scale
   (e.g., predicted probabilities for binomial models).
 
@@ -105,25 +105,11 @@ print(x, digits = 4L, max.ests = 6L, ...)
 
 - ...:
 
-  for `sim_ame()`, additional arguments passed to
+  additional arguments passed to
   [`marginaleffects::get_predict()`](https://rdrr.io/pkg/marginaleffects/man/get_predict.html)
   (and eventually to
   [`predict()`](https://rdrr.io/r/stats/predict.html)) to compute
-  predictions. For [`print()`](https://rdrr.io/r/base/print.html),
-  ignored.
-
-- x:
-
-  a `<clarify_ame>` object.
-
-- digits:
-
-  the minimum number of significant digits to be used; passed to
-  [`print.data.frame()`](https://rdrr.io/r/base/print.dataframe.html).
-
-- max.ests:
-
-  the maximum number of estimates to display.
+  predictions.
 
 ## Value
 
@@ -137,8 +123,20 @@ in `var` take on. The average marginal effect for a continuous `var`
 will be named `E[dY/d({x})]` where `{x}` is replaced with `var`. When
 `by` is specified, the average adjusted predictions will be named
 `E[Y({v})|{b}]` and the average marginal effect `E[dY/d({x})|{b}]` where
-`{b}` is a comma-separated list of of values of the `by` variables at
-which the quantity is computed. See examples.
+`{b}` is a comma-separated list of values of the `by` variables at which
+the quantity is computed. When other variables are set to values in
+`var`, the average marginal effect will be named `E[dY({v})/d({x})]`. A
+contrast requested with `contrast` will be named with the abbreviation
+of the effect measure (e.g., `RD` or `log(RR)`), followed by `[{b}]`
+when `by` is specified. See examples.
+
+When `by` is specified, the attribute `"by_grid"` contains a data frame
+with a row for each subgroup and a column for each variable in `by`,
+with each variable keeping its original type (e.g., factor levels are
+retained), and the attribute `"by_id"` contains, for each estimate, the
+row of `"by_grid"` corresponding to the subgroup in which it was
+computed. These allow the subgroups to be identified without parsing the
+names of the estimates.
 
 ## Details
 
@@ -152,7 +150,7 @@ the value(s) each variable should be set to. For example, specifying
 predictions at each unique value of the variable when that variable is
 binary or a factor or character and requests the average marginal effect
 of that variable otherwise. Specifying an unnamed entry in the list with
-a string containing the value of that variable, e.g., `list("x1")` is
+a string containing the name of that variable, e.g., `list("x1")` is
 equivalent to specifying `list(x1 = NULL)`. Similarly, supplying a
 vector with the names of the variables is equivalent to specifying a
 list, e.g., `var = "x1"` is equivalent to `var = list(x1 = NULL)`.
@@ -162,10 +160,10 @@ corresponding variables to those values. If all values are specified
 directly or the variables are categorical, e.g.,
 `list(x1 = 0:1, x2 = c(5, 10))`, this computes average adjusted
 predictions at each combination of the supplied variables. If any one
-variable's values is specified as `NULL` and the variable is continuous,
-the average marginal effect of that variable will be computed with the
-other variables set to their corresponding combinations. For example, if
-`x2` is a continuous variable, specifying
+variable's values are specified as `NULL` and the variable is
+continuous, the average marginal effect of that variable will be
+computed with the other variables set to their corresponding
+combinations. For example, if `x2` is a continuous variable, specifying
 `var = list(x1 = 0:1, x2 = NULL)` requests the average marginal effect
 of `x2` computed first setting `x1` to 0 and then setting `x1` to 1. The
 average marginal effect can only be computed for one variable at a time.
@@ -213,7 +211,7 @@ times the standard deviation of the focal variable.
 
 The difference between using `by` or `subset` vs. `var` is that `by` and
 `subset` subset the data when computing the requested quantity, whereas
-`var` sets the corresponding variable to given a value for all units.
+`var` sets the corresponding variable to a given value for all units.
 For example, using `by = ~v` computes the quantity of interest
 separately for each subset of the data defined by `v`, whereas setting
 `var = list(., "v")` computes the quantity of interest for all units
@@ -224,6 +222,16 @@ used simultaneously.
 Note that inference on the computed quantities treats the other
 variables in the model as fixed; that is, it only accounts for
 model-based uncertainty, not uncertainty due to sampling.
+
+To compute the quantities, predictions are made for copies of the
+dataset with the variables in `var` set to each combination of their
+values (two copies per combination for an average marginal effect),
+stacked so that many combinations are handled in a single call to
+[`predict()`](https://rdrr.io/r/stats/predict.html). To limit memory
+use, at most `getOption("clarify.max_rows", 1e5)` rows are stacked at
+once, so with large datasets or many combinations the combinations are
+processed in chunks. The results do not depend on this option, but a
+lower value uses less memory and a higher value can be faster.
 
 ### Effect measures
 

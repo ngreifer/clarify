@@ -1,12 +1,12 @@
 # Plot marginal predictions from `sim_setx()`
 
-`plot.clarify_sext()` plots the output of [`sim_setx()`](sim_setx.md),
+`plot.clarify_setx()` plots the output of [`sim_setx()`](sim_setx.md),
 providing graphics similar to those of
 [`plot.clarify_est()`](summary.clarify_est.md) but with features
-specifically for plot marginal predictions. For continues predictors,
-this is a plot of the marginal predictions and their confidence bands
-across levels of the predictor. Otherwise, this is is a plot of
-simulated sampling distribution of the marginal predictions.
+specifically for plotting marginal predictions. For continuous
+predictors, this is a plot of the marginal predictions and their
+confidence bands across levels of the predictor. Otherwise, this is a
+plot of the simulated sampling distribution of the marginal predictions.
 
 ## Usage
 
@@ -28,7 +28,7 @@ plot(
 
 - x:
 
-  a `<clarify_est>` object resulting from a call to
+  a `<clarify_setx>` object resulting from a call to
   [`sim_setx()`](sim_setx.md).
 
 - var:
@@ -62,8 +62,9 @@ plot(
 - reference:
 
   `logical`; whether to overlay a normal density reference distribution
-  over the plots. Default is `FALSE`. Ignored when variables other than
-  the focal varying predictor vary.
+  over the plots. Default is `FALSE`. Only used when a single prediction
+  is requested or when `x1` was specified in
+  [`sim_setx()`](sim_setx.md); ignored otherwise.
 
 - simultaneous:
 
@@ -74,9 +75,9 @@ plot(
 
 - ...:
 
-  for [`plot()`](https://rdrr.io/r/graphics/plot.default.html), further
-  arguments passed to
-  [`ggplot2::geom_density()`](https://ggplot2.tidyverse.org/reference/geom_density.html).
+  further arguments passed to
+  [`ggplot2::geom_density()`](https://ggplot2.tidyverse.org/reference/geom_density.html)
+  when a density plot is produced; ignored otherwise.
 
 ## Value
 
@@ -90,13 +91,14 @@ the call to [`sim_setx()`](sim_setx.md) and what `var` is set to. When
 the focal varying predictor (i.e., the one set in `var`) is numeric and
 takes on three or more unique values in the reference grid, the produced
 plot is a line graph displaying the value of the marginal prediction
-(denoted as `E[Y|X]`) across values of the focal varying predictor, with
-confidence bands displayed when `ci = TRUE`. If other predictors also
-vary, lines for different values will be displayed in different colors.
-These plots are produced using
+(labeled `E[Y|v]`, where `v` is the focal varying predictor) across
+values of the focal varying predictor, with confidence bands displayed
+when `ci = TRUE`. If other predictors also vary, lines for different
+values will be displayed in different colors. These plots are produced
+using
 [`ggplot2::geom_line()`](https://ggplot2.tidyverse.org/reference/geom_path.html)
 and
-[`ggplot2::geom_ribbon()`](https://ggplot2.tidyverse.org/reference/geom_ribbon.html)
+[`ggplot2::geom_ribbon()`](https://ggplot2.tidyverse.org/reference/geom_ribbon.html).
 
 When the focal varying predictor is a factor or character or only takes
 on two or fewer values in the reference grid, the produced plot is a

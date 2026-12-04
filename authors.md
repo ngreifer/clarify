@@ -2,7 +2,7 @@
 
 ## Authors
 
-- **Noah Greifer**. Author, maintainer.
+- **Noah Greifer**. Author, maintainer, copyright holder.
   [](https://orcid.org/0000-0003-3067-7154)
 
 - **Steven Worthington**. Author.

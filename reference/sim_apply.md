@@ -76,7 +76,9 @@ estimated quantities. This should be a named vector to more easily keep
 track of the meaning of each estimated quantity. Care should be taken to
 ensure that the returned vector is the same length each time `FUN` is
 called. `NA`s are allowed in the output but should be avoided if
-possible.
+possible; see the section on missing values at
+[`summary.clarify_est()`](summary.clarify_est.md) for how they affect
+inference.
 
 The arguments to `FUN` can be specified in a few ways. If `FUN` has an
 argument called `coefs`, a simulated set of coefficients will be passed
@@ -120,7 +122,7 @@ averaged across imputations. That is, first, the coefficients estimated
 in the models in the imputed datasets are combined to form a single set
 of pooled coefficients; then, for each imputation, the quantities of
 interest are computed using the pooled coefficients; finally, the mean
-of the resulting estimates across the imputations are taken as the
+of the resulting estimates across the imputations is taken as the
 "original" estimates. Note this procedure is only valid for quantities
 with symmetric sampling distributions, which excludes quantities like
 risk ratios and odds ratios, but includes log risk ratios and log odds

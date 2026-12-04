@@ -1,4 +1,4 @@
-# `clarify`: Simulation-Based Inference for Regression Models
+# *clarify*: Simulation-Based Inference for Regression Models
 
 *clarify* implements simulation-based inference for functions of model
 parameters, such as average marginal effects and predictions at
@@ -164,7 +164,7 @@ ATT_fun <- function(fit) {
   c(`E[Y(0)]` = p0, `E[Y(1)]` = p1, `RR` = p1 / p0)
 }
 
-# Apply that function to the simulated coefficient
+# Apply that function to the simulated coefficients
 sim_est <- sim_apply(sim_coefs, ATT_fun)
 
 sim_est
@@ -242,6 +242,22 @@ more examples of translating a *Zelig*-based workflow into one that uses
 speed up computation. Functionality is also available for the analysis
 of models fit to multiply imputed data. See
 [`vignette("clarify")`](articles/clarify.md) for more details.
+
+## Citation
+
+If you use *clarify* in your work, please cite the article describing
+the package:
+
+Greifer, N., Worthington, S., Iacus, S., & King, G. (2025). clarify:
+Simulation-Based Inference for Regression Models. *The R Journal*,
+16(2), 154–174. <https://doi.org/10.32614/RJ-2024-015>
+
+A BibTeX entry can be obtained by running
+
+``` r
+
+citation("clarify")
+```
 
 ## References
 

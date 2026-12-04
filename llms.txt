@@ -1,4 +1,4 @@
-# `clarify`: Simulation-Based Inference for Regression Models
+# *clarify*: Simulation-Based Inference for Regression Models
 
 *clarify* implements simulation-based inference for functions of model
 parameters, such as average marginal effects and predictions at
@@ -164,7 +164,7 @@ ATT_fun <- function(fit) {
   c(`E[Y(0)]` = p0, `E[Y(1)]` = p1, `RR` = p1 / p0)
 }
 
-# Apply that function to the simulated coefficient
+# Apply that function to the simulated coefficients
 sim_est <- sim_apply(sim_coefs, ATT_fun)
 
 sim_est
@@ -243,6 +243,22 @@ speed up computation. Functionality is also available for the analysis
 of models fit to multiply imputed data. See
 [`vignette("clarify")`](articles/clarify.md) for more details.
 
+## Citation
+
+If you use *clarify* in your work, please cite the article describing
+the package:
+
+Greifer, N., Worthington, S., Iacus, S., & King, G. (2025). clarify:
+Simulation-Based Inference for Regression Models. *The R Journal*,
+16(2), 154–174. <https://doi.org/10.32614/RJ-2024-015>
+
+A BibTeX entry can be obtained by running
+
+``` r
+
+citation("clarify")
+```
+
 ## References
 
 Greifer, Noah, Steven Worthington, Stefano Iacus, and Gary King. 2025.
@@ -286,21 +302,18 @@ Simulation-Induced Bias in Point Estimates of Quantities of Interest.”
 
 ## Wrappers
 
-- [`sim_adrf()`](sim_adrf.md)
-  [`print(`*`<clarify_adrf>`*`)`](sim_adrf.md) : Compute an average
-  dose-response function
+- [`sim_adrf()`](sim_adrf.md) : Compute an average dose-response
+  function
 
 - [`plot(`*`<clarify_adrf>`*`)`](plot.clarify_adrf.md) :
 
   Plot marginal predictions from
   [`sim_adrf()`](../reference/sim_adrf.md)
 
-- [`sim_ame()`](sim_ame.md) [`print(`*`<clarify_ame>`*`)`](sim_ame.md) :
-  Compute average marginal effects
+- [`sim_ame()`](sim_ame.md) : Compute average marginal effects
 
-- [`sim_setx()`](sim_setx.md)
-  [`print(`*`<clarify_setx>`*`)`](sim_setx.md) : Compute predictions and
-  first differences at set values
+- [`sim_setx()`](sim_setx.md) : Compute predictions and first
+  differences at set values
 
 - [`plot(`*`<clarify_setx>`*`)`](plot.clarify_setx.md) :
 

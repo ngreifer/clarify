@@ -6,7 +6,7 @@ effect functions (AMEFs). An ADRF describes the relationship between
 values a focal variable can take and the expected value of the outcome
 were all units to be given each value of the variable. An AMEF describes
 the relationship between values a focal variable can take and the
-derivative of ADRF at each value.
+derivative of the ADRF at each value.
 
 ## Usage
 
@@ -26,9 +26,6 @@ sim_adrf(
   cl = NULL,
   ...
 )
-
-# S3 method for class 'clarify_adrf'
-print(x, digits = 4L, max.ests = 6L, ...)
 ```
 
 ## Arguments
@@ -48,16 +45,20 @@ print(x, digits = 4L, max.ests = 6L, ...)
 - subset:
 
   optional; a vector used to subset the data used to compute the ADRF or
-  AMEF. This will be evaluated within the original dataset used to fit
-  the model using [`subset()`](https://rdrr.io/r/base/subset.html), so
-  nonstandard evaluation is allowed.
+  AMEF, either a logical vector with a value for each unit or a vector
+  of row numbers. This will be evaluated within the original dataset
+  used to fit the model, so nonstandard evaluation is allowed (e.g.,
+  `subset = treat == 1`).
 
 - by:
 
   a one-sided formula or character vector containing the names of
   variables for which to stratify the estimates. Each quantity will be
   computed within each level of the complete cross of the variables
-  specified in `by`.
+  specified in `by`. The subgroups are ordered by the first variable in
+  `by`, then by the second, and so on, using the order of the levels of
+  each variable (e.g., the order of a factor's levels or of a numeric
+  variable's values). The variables cannot contain missing values.
 
 - contrast:
 
@@ -68,9 +69,8 @@ print(x, digits = 4L, max.ests = 6L, ...)
 
   the levels of the variable named in `var` at which to evaluate the
   ADRF or AMEF. Should be a vector of numeric values corresponding to
-  possible levels of `var`. If `NULL`, will be set to a range from
-  slightly below the lowest observed value of `var` to slightly above
-  the largest value.
+  possible levels of `var`. If `NULL`, will be set to `n` equally spaced
+  values from the lowest to the highest observed value of `var`.
 
 - n:
 
@@ -89,7 +89,7 @@ print(x, digits = 4L, max.ests = 6L, ...)
   the response). Passed to
   [`marginaleffects::get_predict()`](https://rdrr.io/pkg/marginaleffects/man/get_predict.html)
   and eventually to [`predict()`](https://rdrr.io/r/stats/predict.html)
-  in most cases. The default and allowable option depend on the type of
+  in most cases. The default and allowable options depend on the type of
   model supplied, but almost always corresponds to the response scale
   (e.g., predicted probabilities for binomial models).
 
@@ -115,25 +115,11 @@ print(x, digits = 4L, max.ests = 6L, ...)
 
 - ...:
 
-  for `sim_adrf()`, additional arguments passed to
+  additional arguments passed to
   [`marginaleffects::get_predict()`](https://rdrr.io/pkg/marginaleffects/man/get_predict.html)
   (and eventually to
   [`predict()`](https://rdrr.io/r/stats/predict.html)) to compute
-  predictions. For [`print()`](https://rdrr.io/r/base/print.html),
-  ignored.
-
-- x:
-
-  a `<clarify_adrf>` object.
-
-- digits:
-
-  the minimum number of significant digits to be used; passed to
-  [`print.data.frame()`](https://rdrr.io/r/base/print.dataframe.html).
-
-- max.ests:
-
-  the maximum number of estimates to display.
+  predictions.
 
 ## Value
 
@@ -141,12 +127,25 @@ A `<clarify_adrf>` object, which inherits from `<clarify_est>` and is
 similar to the output of [`sim_apply()`](sim_apply.md), with the
 additional attributes `"var"` containing the variable named in `var`,
 `"by"` containing the names of the variables specified in `by` (if any),
-`"at"` containing values at which the ADRF or AMEF is evaluated, and
-`"contrast"` containing the argument supplied to `contrast`. For an
-ADRF, the average marginal means will be named `E[Y({v})]`, where `{v}`
-is replaced with the values in `at`. For an AMEF, the average marginal
-effects will be named `dY/d({x})|{a}` where `{x}` is replaced with `var`
-and `{a}` is replaced by the values in `at`.
+`"at"` containing values at which the ADRF or AMEF is evaluated,
+`"contrast"` containing the argument supplied to `contrast`,
+`"response"` containing the name of the outcome, `"family"` containing
+the family of the model (if one can be extracted with
+[`insight::get_family()`](https://easystats.github.io/insight/reference/get_family.html)),
+and `"type"` containing the argument supplied to `type`. When `by` is
+specified, the attribute `"by_grid"` contains a data frame with a row
+for each subgroup and a column for each variable in `by`, with each
+variable keeping its original type (e.g., factor levels are retained),
+and the attribute `"by_id"` contains, for each estimate, the row of
+`"by_grid"` corresponding to the subgroup in which it was computed.
+These allow the subgroups to be identified without parsing the names of
+the estimates. For an ADRF, the average marginal means will be named
+`E[Y({v})]`, where `{v}` is replaced with the values in `at`. For an
+AMEF, the average marginal effects will be named `E[dY/d({x})|{a}]`
+where `{x}` is replaced with `var` and `{a}` is replaced by the values
+in `at`. When `by` is specified, the subgroup is added to the names,
+e.g., `E[Y({v})|{b}]` and `E[dY/d({x})|{a},{b}]`, where `{b}` is a
+comma-separated list of the values of the `by` variables.
 
 ## Details
 
@@ -155,7 +154,7 @@ focal predictor. For each level of the focal predictor, predicted values
 of the outcome are computed after setting the value of the predictor to
 that level, and those values of the outcome are averaged across all
 units in the sample to arrive at an average marginal mean. Thus, the
-ADRF represent the relationship between the "dose" (i.e., the level of
+ADRF represents the relationship between the "dose" (i.e., the level of
 the focal predictor) and the average "response" (i.e., the outcome
 variable). It is the continuous analog to the average marginal effect
 computed for a binary predictor, e.g., using [`sim_ame()`](sim_ame.md).
@@ -173,10 +172,10 @@ usually of less importance than the value of the AMEF at each level of
 the predictor, which corresponds to the size of the treatment effect at
 the corresponding level. The AMEF is computed by computing the ADRF at
 each level of the focal predictor specified in `at`, shifting the
-predictor value by a tiny amount (control by `eps`), and computing the
-ratio of the change in the outcome to the shift, then averaging this
-value across all units. This quantity is related the the average
-marginal effect of a continuous predictor as computed by
+predictor value by a tiny amount (controlled by `eps`), and computing
+the ratio of the change in the outcome to the shift, then averaging this
+value across all units. This quantity is related to the average marginal
+effect of a continuous predictor as computed by
 [`sim_ame()`](sim_ame.md), but rather than average these treatment
 effects across all observed levels of the treatment, the AMEF is a
 function evaluated at each possible level of the treatment. The "tiny
@@ -185,6 +184,15 @@ amount" used is `eps` times the standard deviation of `var`.
 Note that inference on the computed quantities treats the other
 variables in the model as fixed; that is, it only accounts for
 model-based uncertainty, not uncertainty due to sampling.
+
+To compute the ADRF or AMEF, predictions are made for copies of the
+dataset with `var` set to the values in `at` (two copies per value for
+the AMEF), stacked so that many values are handled in a single call to
+[`predict()`](https://rdrr.io/r/stats/predict.html). To limit memory
+use, at most `getOption("clarify.max_rows", 1e5)` rows are stacked at
+once, so with large datasets the values of `at` are processed in chunks.
+The results do not depend on this option, but a lower value uses less
+memory and a higher value can be faster.
 
 ## See also
 

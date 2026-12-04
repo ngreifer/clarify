@@ -4,7 +4,7 @@
 computes predicted values of the outcome at specified values of the
 predictors, sometimes called marginal predictions. One can also compute
 the difference between two marginal predictions (the "first
-difference"). Although any function that accepted `clarify_est` objects
+difference"). Although any function that accepts `clarify_est` objects
 can be used with `sim_setx()` output objects, a special plotting
 function, [`plot.clarify_setx()`](plot.clarify_setx.md), can be used to
 plot marginal predictions.
@@ -22,9 +22,6 @@ sim_setx(
   cl = NULL,
   ...
 )
-
-# S3 method for class 'clarify_setx'
-print(x, digits = 4L, max.ests = 6L, ...)
 ```
 
 ## Arguments
@@ -41,9 +38,6 @@ print(x, digits = 4L, max.ests = 6L, ...)
   reference grid, e.g., `list(v1 = 1:4, v2 = c("A", "B"))`. Any omitted
   predictors are fixed at a "typical" value. See Details. When `x1` is
   specified, `x` should identify a single reference unit.
-
-  For [`print()`](https://rdrr.io/r/base/print.html), a `<clarify_setx>`
-  object.
 
 - x1:
 
@@ -63,7 +57,7 @@ print(x, digits = 4L, max.ests = 6L, ...)
   the response). Passed to
   [`marginaleffects::get_predict()`](https://rdrr.io/pkg/marginaleffects/man/get_predict.html)
   and eventually to [`predict()`](https://rdrr.io/r/stats/predict.html)
-  in most cases. The default and allowable option depend on the type of
+  in most cases. The default and allowable options depend on the type of
   model supplied, but almost always corresponds to the response scale
   (e.g., predicted probabilities for binomial models).
 
@@ -84,21 +78,11 @@ print(x, digits = 4L, max.ests = 6L, ...)
 
 - ...:
 
-  for `sim_setx()`, additional arguments passed to
+  additional arguments passed to
   [`marginaleffects::get_predict()`](https://rdrr.io/pkg/marginaleffects/man/get_predict.html)
   (and eventually to
   [`predict()`](https://rdrr.io/r/stats/predict.html)) to compute
-  predictions. For [`print()`](https://rdrr.io/r/base/print.html),
-  ignored.
-
-- digits:
-
-  the minimum number of significant digits to be used; passed to
-  [`print.data.frame()`](https://rdrr.io/r/base/print.dataframe.html).
-
-- max.ests:
-
-  the maximum number of estimates to display.
+  predictions.
 
 ## Value
 
@@ -111,6 +95,16 @@ following additional attributes:
 
 - `"fd"` - whether or not the first difference is to be computed; set to
   `TRUE` if `x1` is specified and `FALSE` otherwise
+
+The predictions are named by the values of the set predictors that vary
+across the rows of the reference grid (e.g., `"treat = 1, age = 30"`),
+or by the values of all set predictors when none vary (e.g., when the
+grid has a single row). When no predictors are set, the prediction is
+named `"Typical"`. The first difference is named `"FD"`.
+
+Subsetting the output with `[` returns a `<clarify_setx>` object only
+when all of the estimates are kept; otherwise, the `"setx"` and `"fd"`
+attributes are removed and a `<clarify_est>` object is returned.
 
 ## Details
 
@@ -159,8 +153,8 @@ fit <- lm(re78 ~ treat + age + educ + married + race + re74,
 set.seed(123)
 s <- sim(fit, n = 100)
 
-# Predicted values at specified values of values, typical
-# values for other predictors
+# Predicted values at specified values of `treat` and
+# `re74`, typical values for other predictors
 est <- sim_setx(s, x = list(treat = 0:1,
                             re74 = c(0, 10000)))
 summary(est)

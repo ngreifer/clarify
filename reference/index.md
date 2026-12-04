@@ -21,21 +21,18 @@
 
 ## Wrappers
 
-- [`sim_adrf()`](sim_adrf.md)
-  [`print(`*`<clarify_adrf>`*`)`](sim_adrf.md) : Compute an average
-  dose-response function
+- [`sim_adrf()`](sim_adrf.md) : Compute an average dose-response
+  function
 
 - [`plot(`*`<clarify_adrf>`*`)`](plot.clarify_adrf.md) :
 
   Plot marginal predictions from
   [`sim_adrf()`](../reference/sim_adrf.md)
 
-- [`sim_ame()`](sim_ame.md) [`print(`*`<clarify_ame>`*`)`](sim_ame.md) :
-  Compute average marginal effects
+- [`sim_ame()`](sim_ame.md) : Compute average marginal effects
 
-- [`sim_setx()`](sim_setx.md)
-  [`print(`*`<clarify_setx>`*`)`](sim_setx.md) : Compute predictions and
-  first differences at set values
+- [`sim_setx()`](sim_setx.md) : Compute predictions and first
+  differences at set values
 
 - [`plot(`*`<clarify_setx>`*`)`](plot.clarify_setx.md) :
 

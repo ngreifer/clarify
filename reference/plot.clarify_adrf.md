@@ -4,7 +4,7 @@
 For the average dose-response function (ADRF, requested with
 `contrast = "adrf"` in [`sim_adrf()`](sim_adrf.md)), this is a plot of
 the average marginal mean of the outcome against the requested values of
-the focal predictor; for the average marginal effects function (AMEF,
+the focal predictor; for the average marginal effect function (AMEF,
 requested with `contrast = "amef"` in [`sim_adrf()`](sim_adrf.md)), this
 is a plot of the instantaneous average marginal effect of the focal
 predictor on the outcome against the requested values of the focal
@@ -70,9 +70,9 @@ plot(
 
 - ...:
 
-  for [`plot()`](https://rdrr.io/r/graphics/plot.default.html), further
-  arguments passed to
-  [`ggplot2::geom_density()`](https://ggplot2.tidyverse.org/reference/geom_density.html).
+  further arguments passed to
+  [`ggplot2::geom_line()`](https://ggplot2.tidyverse.org/reference/geom_path.html)
+  (e.g., `linewidth` or `linetype`).
 
 ## Value
 

@@ -140,7 +140,7 @@ yield identical p-values; for example, testing the equality of two
 derived quantities will yield the same p-value when comparing the
 difference between the quantities against a null hypothesis of 0 and the
 ratio of the quantities against a null hypothesis of 1, as each of these
-hypothesis is true if and only if the other is true.
+hypotheses is true if and only if the other is true.
 
 One would expect simulation-based quantile inference, simulation-based
 Wald inference, and delta method-based Wald inference to align when the
@@ -305,7 +305,7 @@ sim(fit = , n = , vcov = , coefs = , dist = )
 
 - `vcov` – either the covariance matrix of the estimated coefficients, a
   function used to extract it from the model (e.g.,
-  [`sandwich::vcovHC()`](https://sandwich.R-Forge.R-project.org/reference/vcovHC.html)
+  [`sandwich::vcovHC()`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html)
   for the robust covariance matrix), or a string or formula giving a
   code for extracting the covariance matrix, which is passed to
   [`marginaleffects::get_vcov()`](https://rdrr.io/pkg/marginaleffects/man/get_vcov.html).
@@ -327,7 +327,7 @@ sim(fit = , n = , vcov = , coefs = , dist = )
   with `type = "wald"`). Typically this does not need to be specified.
 
 If one’s model is not supported by **clarify**, one can omit the `fit`
-argument and just specify the `vcov` and `coefs` argument, which will
+argument and just specify the `vcov` and `coefs` arguments, which will
 draw the coefficients from the distribution named in `dist` (`"normal"`
 by default).
 
@@ -531,7 +531,7 @@ plot(x = , parm = , ci = , level = , method = , reference = , simultaneous =)
   is `TRUE` to display them.
 
 - `level` – if `ci` is `TRUE`, the desired two-sided confidence level.
-  The default is .95 so that that the bounds are at the .025 and .975
+  The default is .95 so that the bounds are at the .025 and .975
   quantiles when `method` (see below) is `"quantile"`.
 
 - `method` – if `ci` is `TRUE`, the method used to compute the bounds.
@@ -601,8 +601,8 @@ summary(object = , parm = , level = , method = , null = , simultaneous =)
   be displayed.
 
 - `level` – the desired two-sided confidence level. The default is .95
-  so that that the bounds are at the .025 and .975 quantiles when
-  `method` (see below) is `"quantile"`.
+  so that the bounds are at the .025 and .975 quantiles when `method`
+  (see below) is `"quantile"`.
 
 - `method` – the method used to compute the uncertainty bounds.
   Allowable methods include a Normal approximation (`"wald"`) or using
@@ -612,7 +612,7 @@ summary(object = , parm = , level = , method = , null = , simultaneous =)
 - `null` – an optional argument specifying the desired null value in a
   hypothesis test for the estimates. If specified, a p-value will be
   computed using either a standard Z-test (if `method` is `"wald"`) or
-  an inversion of the uncertainty interval (described below). The
+  an inversion of the uncertainty interval (described above). The
   default is not to display any p-values.
 
 - `simultaneous` – whether inference (confidence intervals and p-values)
@@ -637,8 +637,8 @@ summary(est1)
 Our second estimated quantity, the difference between two regression
 coefficients, is closer to Normally distributed, as the plot below
 demonstrates (and would be expected theoretically), so we will use the
-Normal approximation to test the hypothesis that difference differs from
-0.
+Normal approximation to test the hypothesis that the difference differs
+from 0.
 
 ``` r
 
@@ -813,7 +813,7 @@ plot(est3, var = "re75", ci = FALSE)
 ```
 
 ![Two plots of the densities of the simulated predictions of the outcome
-for control and treated units, one corresponding to re74 = 0 and the
+for control and treated units, one corresponding to re75 = 0 and the
 other to re75 = 20000.](clarify_files/figure-html/plot3-1.png)
 
 One can see again how a delta method or Normal approximation may have
@@ -834,8 +834,8 @@ est4 <- sim_setx(s,
                           race = "black"))
 ```
 
-When we plot the output, we can see how the predictions varies across
-the levels of `re75`:
+When we plot the output, we can see how the predictions vary across the
+levels of `re75`:
 
 ``` r
 
@@ -854,9 +854,9 @@ Finally, we can use [`sim_setx()`](../reference/sim_setx.md) to compute
 first differences, the contrast between two covariate combinations. We
 supply one covariate profile to `x` and another to `x1`, and
 [`sim_setx()`](../reference/sim_setx.md) simulates the two predicted
-values and their difference. Below, we simulate first difference for a
-treated and control unit who have `re75` of 0 and typical values of all
-other covariates:
+values and their difference. Below, we simulate the first difference for
+a treated and control unit who have `re75` of 0 and typical values of
+all other covariates:
 
 ``` r
 
@@ -907,8 +907,8 @@ sim_ame(sim = , var = , subset = , by = , contrast = , outcome = ,
 - `sim` – a `<clarify_sim>` object; the output of a call to
   [`sim()`](../reference/sim.md).
 
-- `var` – the name of focal variable over which to compute the AAPs or
-  AMEs, or a list containing the values for which AAPs should be
+- `var` – the name of the focal variable over which to compute the AAPs
+  or AMEs, or a list containing the values for which AAPs should be
   computed.
 
 - `subset` – a logical vector, evaluated in the original dataset used to
@@ -944,9 +944,10 @@ sim_ame(sim = , var = , subset = , by = , contrast = , outcome = ,
   most cases, this can be left unspecified to request predictions on the
   scale of the outcome (e.g., probabilities for binary outcomes).
 
-- `eps` – the value by which the observed values of the variable named
-  in `var` are changed when it is continuous to compute the AME. This
-  usually does not need to be specified.
+- `eps` – when the variable named in `var` is continuous, the value by
+  which its observed values are changed to compute the AME, as a
+  multiple of its standard deviation. This usually does not need to be
+  specified.
 
 - `verbose` – whether to display a progress bar.
 
@@ -1048,7 +1049,7 @@ summary(est6b)
 
 The presence of effect modification can be tested by testing the
 contrast between the effects computed within each level of the `by`
-variable; this demonstrated in the section on
+variable; this is demonstrated in the section on
 [`transform()`](https://rdrr.io/r/base/transform.html) below.
 
 ### `sim_adrf()`: average dose-response functions
@@ -1082,11 +1083,11 @@ sim_adrf(sim = , var = , subset = , by = , contrast = , at = ,
 - `sim` – a `<clarify_sim>` object; the output of a call to
   [`sim()`](../reference/sim.md).
 
-- `var` – the name of focal variable over which to compute the ADRF or
-  AMEF.
+- `var` – the name of the focal variable over which to compute the ADRF
+  or AMEF.
 
 - `subset` – a logical vector, evaluated in the original dataset used to
-  fit the model, defining a subset of units for which the ARDF or AMEF
+  fit the model, defining a subset of units for which the ADRF or AMEF
   is to be computed.
 
 - `by` – the name of one or more variables for which the ADRF or AMEF
@@ -1121,8 +1122,8 @@ sim_adrf(sim = , var = , subset = , by = , contrast = , at = ,
   scale of the outcome.
 
 - `eps` – the value by which the observed values of the variable named
-  in `var` are changed when it is continuous to compute the AMEF. This
-  usually does not need to be specified.
+  in `var` are changed to compute the AMEF, as a multiple of its
+  standard deviation. This usually does not need to be specified.
 
 - `verbose` – whether to display a progress bar.
 
@@ -1135,7 +1136,7 @@ not have a valid interpretation) and compute the ADRF and AMEF of `age`
 on the outcome. We will only examine ages between 18 and 50, even though
 the range of `age` goes slightly beyond these values. First, we will
 compute the ADRF of `age`, which examines how the outcome would vary on
-average if one set all unit’s value of `age` to each value between 18
+average if one set all units’ values of `age` to each value between 18
 and 50 (here we only use even ages to speed up computation).
 
 ``` r
@@ -1233,7 +1234,7 @@ following[^5]:
 ``` r
 
 lalonde <- transform(lalonde,
-                     re78_0 = ifelse(re78 == 0, 1, 0))
+                     re78_0 = ifelse(re78 > 0, 1, 0))
 ```
 
 Similarly, to compute a derived or transformed quantity from a
@@ -1249,13 +1250,13 @@ est6 <- transform(est6,
                   RD = `E[Y(1)]` - `E[Y(0)]`)
 ```
 
-Note that we used tics (`` ` ``) around the names of the AAPs; this is
-necessary when they contain special characters like parentheses or
+Note that we used backticks (`` ` ``) around the names of the AAPs; this
+is necessary when they contain special characters like parentheses or
 brackets. An alternative is to use the shortcut names `.b#`, where `#`
 is replaced with a number (e.g., as `.b1`, `.b2`, etc.) corresponding to
-the index of the quantity referenced. For example, because
-`E[Y(1)]`and`E[Y(0)]` are the second and first computed quantities,
-respectively, the above code could be replaced with
+the index of the quantity referenced. For example, because `E[Y(1)]` and
+`E[Y(0)]` are the second and first computed quantities, respectively,
+the above code could be replaced with
 
 ``` r
 
@@ -1332,7 +1333,7 @@ two `<clarify_est>` objects so that the estimates can be examined
 jointly and so that it is possible to compare them directly. For
 example, if we were to compute AMEs in two subgroups using `subset` and
 wanted to compare them, we would call
-[`sim_ame()`](../reference/sim_ame.md) twice, one for each subset
+[`sim_ame()`](../reference/sim_ame.md) twice, once for each subset
 (though in practice it is more effective to use `by`; this is just for
 illustration), as demonstrated below:
 
@@ -1433,7 +1434,7 @@ dataset) or an object containing such a list (e.g., a `<mira>` object
 from [`mice::with()`](https://amices.org/mice/reference/with.mids.html)
 or a `<mimira>` object from `MatchThem::with()`).
 [`misim()`](../reference/misim.md) simulates coefficient distributions
-within each imputed dataset and then appends them together to a form a
+within each imputed dataset and then appends them together to form a
 single combined set of coefficient draws.
 
 [`sim_apply()`](../reference/sim_apply.md) and its wrappers accept the
@@ -1448,14 +1449,25 @@ argument of [`sim_apply()`](../reference/sim_apply.md), it is important
 to correctly extract the dataset from the model fit. This is
 demonstrated below.
 
-The final estimates of the quantity of interest is computed as the mean
-of the estimates computed in each imputed dataset (i.e., using the
-original coefficients, not the simulated ones), which is the same
-quantity that would be computed using standard pooling rules. This is
-not always valid for noncollapsible estimates, like ratios, and so care
-should be taken to ensure the mean of the resulting estimates has a
-valid interpretation (this is related to the transformation-induced bias
-described by Rainey ([2017](#ref-rainey2017))).
+The final estimate of the quantity of interest is computed by first
+averaging the original coefficients (not the simulated ones) across the
+imputed datasets, then computing the quantity in each imputed dataset
+using the averaged coefficients, and finally taking the mean of the
+resulting estimates. Taking the mean is not always valid for
+noncollapsible estimates, like ratios, and so care should be taken to
+ensure the mean of the resulting estimates has a valid interpretation
+(this is related to the transformation-induced bias described by Rainey
+([2017](#ref-rainey2017))). Pooling the coefficients before computing
+the quantity is a version of the “combine then predict” approach
+described by Miles ([2016](#ref-milesObtainingPredictionsModels2016)),
+as opposed to computing the quantity in each imputed dataset using that
+dataset’s own coefficients and then combining the estimates using
+Rubin’s rules. The two approaches give the same estimate when the
+quantity is a linear function of the coefficients that does not depend
+on the imputed data (e.g., a prediction at fixed values of the
+predictors), and Miles
+([2016](#ref-milesObtainingPredictionsModels2016)) found them to perform
+similarly in simulations of nonlinear predictions.
 
 The arguments to [`misim()`](../reference/misim.md) are as follows:
 
@@ -1557,7 +1569,7 @@ corresponding to the output of a model fit to an imputed dataset.
 ## Comparison to other packages
 
 Several packages offer methods for computing interpretable quantities
-form regression models, including **emmeans** ([Lenth
+from regression models, including **emmeans** ([Lenth
 2024](#ref-emmeans2024)), **margins** ([Leeper 2024](#ref-margins2021)),
 **modelbased** ([Makowski et al. 2020](#ref-modelbased2020)), and
 **marginaleffects** ([Arel-Bundock et al.
@@ -1573,7 +1585,7 @@ than delta method-based inference.
 [`marginaleffects::inferences()`](https://rdrr.io/pkg/marginaleffects/man/inferences.html)
 and support for arbitrary user-specified post-estimation functions using
 [`marginaleffects::hypotheses()`](https://rdrr.io/pkg/marginaleffects/man/hypotheses.html).
-However, **clarify** and `marignalefefcts` differ in several ways. The
+However, **clarify** and **marginaleffects** differ in several ways. The
 largest difference is that **clarify** supports iterative building of
 more and more complex hypotheses through the
 [`transform()`](https://rdrr.io/r/base/transform.html) method, which
@@ -1610,7 +1622,7 @@ package that supports their desired syntax and mode of inference.
 ## Conclusion
 
 **clarify** provides functionality to facilitate simulation-based
-inference of deriving quantities from regression models. This framework
+inference of derived quantities from regression models. This framework
 provides an alternative to the delta method that can yield confidence
 intervals with closer to nominal coverage for some quantities of
 interest. While we do not claim simulation-based inference should be
@@ -1618,7 +1630,7 @@ universally preferred over delta method-based inference, there are cases
 in which it can retain some advantageous properties, and we hope the
 availability of these methods in **clarify** encourages additional
 research on when those properties can be realized and facilitates
-empirical work that takes advantages of these properties.
+empirical work that takes advantage of these properties.
 
 ## References
 
@@ -1692,6 +1704,10 @@ Lüdecke. 2020. “Estimation of Model-Based Predictions, Contrasts and
 Means.” *CRAN*, ahead of print.
 <https://doi.org/10.32614/CRAN.package.modelbased>.
 
+Miles, Andrew. 2016. “Obtaining Predictions from Models Fit to Multiply
+Imputed Data.” *Sociological Methods & Research* 45 (1): 175–85.
+<https://doi.org/10.1177/0049124115610345>.
+
 Montiel Olea, José Luis, and Mikkel Plagborg-Møller. 2019. “Simultaneous
 Confidence Bands: Theory, Implementation, and an Application to SVARs.”
 *Journal of Applied Econometrics* 34 (1): 1–17.
@@ -1737,9 +1753,9 @@ After Multiple Imputation.” *The American Statistician* 64 (2): 159–63.
     which this could occur: for a quantity of interest with a
     right-skewed sampling distribution, one would prefer an estimate to
     the right of the quantity’s true value to have a confidence interval
-    skewed to left to capture the bulk of the sampling distribution, but
-    in practice a quantile confidence interval would also be skewed to
-    the right. While a symmetric Wald-based interval may not have
+    skewed to the left to capture the bulk of the sampling distribution,
+    but in practice a quantile confidence interval would also be skewed
+    to the right. While a symmetric Wald-based interval may not have
     adequate coverage, the quantile-based interval could perform even
     worse.
 
@@ -1752,16 +1768,15 @@ After Multiple Imputation.” *The American Statistician* 64 (2): 159–63.
     bias” described by Rainey
     ([2023](#ref-raineyCarefulConsiderationCLARIFY2023)).
 
-[^3]: In fact, we know the inverse link function for the model (i.e.,
-    the Normal distribution function
-    [`qnorm()`](https://rdrr.io/r/stats/Normal.html)) is such a
-    transformation in this case; **marginaleffects** and other packages
-    that implement the delta method for confidence intervals around
-    model predictions typically automatically compute confidence
+[^3]: In fact, we know the link function for the model (i.e., the Normal
+    quantile function [`qnorm()`](https://rdrr.io/r/stats/Normal.html))
+    is such a transformation in this case; **marginaleffects** and other
+    packages that implement the delta method for confidence intervals
+    around model predictions typically automatically compute confidence
     intervals on the transformed predictions before transforming the
-    intervals back using the model’s link function. As long as such a
-    transformation exists, the quantile intervals will be as valid as
-    those that rely on transforming and back-transforming.
+    intervals back using the model’s inverse link function. As long as
+    such a transformation exists, the quantile intervals will be as
+    valid as those that rely on transforming and back-transforming.
 
 [^4]: In **marginaleffects**, AAPs are computed using
     `avg_predictions()`, AMEs for binary variables are computed using
@@ -1776,6 +1791,6 @@ After Multiple Imputation.” *The American Statistician* 64 (2): 159–63.
     used with `<clarify_est>` objects.
 
 [^6]: Note that if a quantity is named `.b#`, e.g., `.b1`, it can only
-    be referred to using the positional shortcut and not its named. That
+    be referred to using the positional shortcut and not its name. That
     is, the positional shortcut takes precedence over the names of the
     quantities.

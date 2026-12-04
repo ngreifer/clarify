@@ -6,8 +6,9 @@ In this document, we demonstrate some common uses of *Zelig* (Imai et
 al. 2008) and how the same tasks can be performed using *clarify*. We’ll
 include examples for computing predictions at representative values
 (i.e., `setx()` and [`sim()`](../reference/sim.md) in *Zelig*), the
-rare-events logit model, estimating the average treatment effect (ATT)
-after matching, and combining estimates after multiple imputation.
+rare-events logit model, estimating the average treatment effect in the
+treated (ATT) after matching, and combining estimates after multiple
+imputation.
 
 The usual workflow in *Zelig* is to fit a model using `zelig()`, specify
 quantities of interest to simulate using `setx()` on the `zelig()`
@@ -91,7 +92,7 @@ plot(fit)
 ### *clarify* workflow
 
 In *clarify*, we fit the model using functions outside *clarify*, like
-[`stats::lm()`](https://rdrr.io/r/stats/lm.html)or
+[`stats::lm()`](https://rdrr.io/r/stats/lm.html) or
 [`fixest::feols()`](https://lrberge.github.io/fixest/reference/feols.html).
 
 ``` r
@@ -186,9 +187,11 @@ plot(fit)
 
 ### *clarify* workflow
 
-Here, we’ll use `logistf::logistif()` with `flic = TRUE`, which performs
-a variation on Firth’s logistic regression with a correction for bias in
-the intercept (Puhr et al. 2017).
+Here, we’ll use
+[`logistf::logistf()`](https://rdrr.io/pkg/logistf/man/logistf.html)
+with `flic = TRUE`, which performs a variation on Firth’s logistic
+regression with a correction for bias in the intercept (Puhr et al.
+2017).
 
 ``` r
 
@@ -351,8 +354,8 @@ plot(est)
 ## Combining results after multiple imputation
 
 Here we’ll use the `africa` dataset in *Amelia* to demonstrate combining
-estimates after multiple imputation. This analysis is also demonstrated
-using *clarify* at the end of
+estimates after multiple imputation. A similar analysis is demonstrated
+using *clarify* in the section on multiple imputation in
 [`vignette("clarify")`](../articles/clarify.md).
 
 ``` r
@@ -385,8 +388,8 @@ fit <- zelig(gdp_pc ~ infl * trade, data = a.out,
              model = "ls", cite = FALSE)
 ```
 
-Summarizing the coefficient estimates after the simulation can be done
-using [`summary()`](https://rdrr.io/r/base/summary.html):
+Summarizing the coefficient estimates can be done using
+[`summary()`](https://rdrr.io/r/base/summary.html):
 
 ``` r
 

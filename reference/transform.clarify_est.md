@@ -3,7 +3,7 @@
 [`transform()`](https://rdrr.io/r/base/transform.html) modifies a
 `<clarify_est>` object by allowing for the calculation of new quantities
 from the existing quantities without re-simulating them.
-[`cbind()`](https://rdrr.io/r/base/cbind.html) binds two `<clarify_est>`
+[`cbind()`](https://rdrr.io/r/base/cbind.html) binds `<clarify_est>`
 objects together.
 
 ## Usage
@@ -38,11 +38,15 @@ cbind(..., deparse.level = 1)
 ## Value
 
 A `<clarify_est>` object, either with new columns added (when using
-[`transform()`](https://rdrr.io/r/base/transform.html)) or combining two
-`<clarify_est>` objects. Note that any type attributes corresponding to
-the [`sim_apply()`](sim_apply.md) wrapper used (e.g.,
-[`sim_ame()`](sim_ame.md)) is lost when using either function. This can
-affect any helper functions (e.g.,
+[`transform()`](https://rdrr.io/r/base/transform.html)) or combining the
+supplied `<clarify_est>` objects. Note that any attributes corresponding
+to the [`sim_apply()`](sim_apply.md) wrapper used (e.g.,
+[`sim_ame()`](sim_ame.md)) are lost when using
+[`cbind()`](https://rdrr.io/r/base/cbind.html) or when
+[`transform()`](https://rdrr.io/r/base/transform.html) adds a new
+quantity; they are kept when
+[`transform()`](https://rdrr.io/r/base/transform.html) only modifies or
+removes existing quantities. This can affect any helper functions (e.g.,
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html)) designed to
 work with the output of specific wrappers.
 
@@ -50,8 +54,8 @@ work with the output of specific wrappers.
 
 For [`transform()`](https://rdrr.io/r/base/transform.html), the
 expression on the right side of the `=` should use the names of the
-existing quantities (e.g., `` `E[Y(1)]` - `E[Y(1)]` ``), with `` ` ``
-appropriately included when the quantity name include parentheses or
+existing quantities (e.g., `` `E[Y(1)]` - `E[Y(0)]` ``), with `` ` ``
+appropriately included when the quantity name includes parentheses or
 brackets. Alternatively, it can use indexes prefixed by `.b`, e.g.,
 `.b2 - .b1`, to refer to the corresponding quantity by position. This
 can aid in computing derived quantities of quantities with complicated

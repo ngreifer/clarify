@@ -49,8 +49,9 @@ confint(
 
 - parm:
 
-  a vector of the names or indices of the estimates to plot. If
-  unspecified, all estimates will be displayed.
+  a vector of the names or indices of the estimates to summarize,
+  compute confidence intervals for, or plot. If unspecified, all
+  estimates will be used.
 
 - ci:
 
@@ -140,7 +141,7 @@ less than or greater than `null`, whichever is smaller; this is
 equivalent to inverting the confidence interval but is only truly valid
 when the true sampling distribution is only a location shift from the
 sampling distribution under the null hypothesis and should therefore be
-interpreted with caution. Using `"method = "quantile"` (the default) is
+interpreted with caution. Using `method = "quantile"` (the default) is
 recommended because the confidence intervals will be valid even if the
 sampling distribution is not Normally distributed. The precision of the
 p-values and confidence intervals depends on the number of simulations
@@ -159,23 +160,51 @@ Benjamini-Hochberg), this method takes into account the joint
 distribution of the estimates, often yielding narrower regions that are
 less conservative (but still valid). P-values are found by finding the
 level of the narrowest band that guarantees simultaneous coverage while
-containing the null value of the given parameter. When
-`method = "quantile"`, the Bayesian algorithm described by Montiel Olea
-and Plagborg-Møller (2019) is used with the simulated estimates; when
-`method = "wald"`, a new simulation is performed treating the estimates
-as coming from a multivariate normal distribution.
+containing the null value of the given parameter; they are never smaller
+than the corresponding pointwise p-values. When `method = "quantile"`,
+the Bayesian algorithm described by Montiel Olea and Plagborg-Møller
+(2019) is used with the simulated estimates; when `method = "wald"`, the
+critical value is computed from the multivariate normal distribution
+with the covariance matrix of the simulated estimates. These
+computations use code from the simultaneous package
+(<https://github.com/ngreifer/simultaneous>), which is included in
+clarify until simultaneous is available on CRAN.
+
+### Missing and infinite values
+
+Simulations that yield `NA` for an estimate (e.g., because `FUN` in
+[`sim_apply()`](sim_apply.md) failed for some simulated coefficients)
+cannot simply be dropped, because such failures usually occur in extreme
+parts of the sampling distribution, and dropping them would make the
+intervals too narrow. Instead, with `method = "quantile"`, these draws
+are treated conservatively, as if they fell outside the confidence
+intervals: the intervals are computed from the remaining draws at a
+level high enough that they cover a proportion `level` of all draws
+wherever the `NA` draws lie, and each `NA` draw is counted as more
+extreme than the null value in computing p-values. When the `NA` draws
+are too many for this to be possible (e.g., more than 5% of the draws
+for a 95% interval), the bounds are infinite. For simultaneous
+inference, a draw with an `NA` value for any estimate is treated this
+way for all of them. A warning is given whenever `NA` draws are present.
+Infinite values are kept as they are; they lie in the tails of the
+distribution, so quantile intervals and p-values account for them
+directly, and in simultaneous inference they fall outside every band.
+With `method = "wald"`, an error is thrown when there are `NA` or
+infinite values among the estimates, because the standard error cannot
+be computed.
 
 The plots are produced using
 [`ggplot2::geom_density()`](https://ggplot2.tidyverse.org/reference/geom_density.html)
 and can be customized with ggplot2 functions. When `reference = TRUE`, a
 reference Normal distribution is produced using the empirical mean and
-standard deviation of the simulated values. A blue references line is
-plotted at the median of the simulated values. For Wald-based inference
-to be valid, the reference distribution should overlap with the
-empirical distribution, in which case the quantile-based and Wald-based
-intervals should be similar. For quantile-based inference to be valid,
-the median of the estimates should overlap with the estimated value;
-this is a necessary but not sufficient condition, though.
+standard deviation of the simulated values. A red reference line is
+plotted at the mean of the simulated values and a blue reference line at
+their median. For Wald-based inference to be valid, the reference
+distribution should overlap with the empirical distribution, in which
+case the quantile-based and Wald-based intervals should be similar. For
+quantile-based inference to be valid, the median of the estimates should
+overlap with the estimated value; this is a necessary but not sufficient
+condition, though.
 
 ## References
 
@@ -199,7 +228,7 @@ Simulation-induced bias in point estimates of quantities of interest.
 ``` r
 data("lalonde", package = "MatchIt")
 fit <- glm(I(re78 > 0) ~ treat + age + race + nodegree + re74,
-          data = lalonde)
+           data = lalonde, family = binomial)
 
 s <- sim(fit, n = 100)
 
@@ -207,7 +236,7 @@ s <- sim(fit, n = 100)
 est <- sim_ame(s, var = "treat")
 coef(est)
 #>   E[Y(0)]   E[Y(1)] 
-#> 0.7453346 0.8175754 
+#> 0.7435367 0.8092457 
 
 # Compute average marginal effects on risk difference
 # (RD) and risk ratio (RR) scale
@@ -219,20 +248,20 @@ est <- transform(est,
 # using given null values for computing p-values
 summary(est, null = c(`RD` = 0, `RR` = 1))
 #>         Estimate   2.5 %  97.5 % P-value
-#> E[Y(0)]   0.7453  0.7055  0.7900       .
-#> E[Y(1)]   0.8176  0.7458  0.8908       .
-#> RD        0.0722 -0.0240  0.1554     0.2
-#> RR        1.0969  0.9692  1.2121     0.2
+#> E[Y(0)]   0.7435  0.6996  0.7854       .
+#> E[Y(1)]   0.8092  0.7410  0.8530       .
+#> RD        0.0657 -0.0248  0.1311     0.2
+#> RR        1.0884  0.9680  1.1780     0.2
 
 # Same tests using normal approximation and alternate
 # syntax for `null`
 summary(est, null = c(NA, NA, 0, 1),
-        normal = TRUE)
-#>         Estimate   2.5 %  97.5 % P-value
-#> E[Y(0)]   0.7453  0.7055  0.7900       .
-#> E[Y(1)]   0.8176  0.7458  0.8908       .
-#> RD        0.0722 -0.0240  0.1554     0.2
-#> RR        1.0969  0.9692  1.2121     0.2
+        method = "wald")
+#>         Estimate   2.5 %  97.5 % Std. Error Z value P-value
+#> E[Y(0)]   0.7435  0.6977  0.7894     0.0234       .       .
+#> E[Y(1)]   0.8092  0.7530  0.8655     0.0287       .       .
+#> RD        0.0657 -0.0145  0.1459     0.0409    1.61    0.11
+#> RR        1.0884  0.9773  1.1994     0.0567    1.56    0.12
 
 # Plot the RD and RR with a reference distribution
 plot(est, parm = c("RD", "RR"), reference = TRUE,
