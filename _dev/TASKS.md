@@ -9,6 +9,7 @@
 
 ## Done
 
+- Prepared 0.2.4 for submission: version bumped, `cph` role added, `README.md` regenerated from a fresh build, `R CMD check --as-cran` with remote checks clean apart from the version NOTE (now resolved), URL fixes, same-seed tests compare with `expect_equal()`; the only reverse dependency (*marginaleffects*, Suggests) does not call *clarify*. Platform checks (win-builder, macOS, R-hub) to be run by Noah (2026-12-04).
 - Copied the code of *simultaneous* (not yet on CRAN) into `R/simultaneous.R` and removed it from Imports; results are identical to calling the package (2026-12-04).
 - Documentation items from the audit: the multiple-imputation paragraph in `vignette("clarify")` cites Miles (2016) for the "combine then predict" approach and describes when it matches Rubin's rules; `subset` wording in `?sim_ame` and `?sim_adrf`; `plot.clarify_adrf()` passes `...` to `geom_line()` (2026-12-04).
 - `sim_ame()` and `sim_adrf()` share one chunked prediction helper, `.make_avg_pred_fun()`, so `sim_ame()` grids also respect `clarify.max_rows` (2026-12-04).

@@ -1,19 +1,19 @@
 clarify News and Updates
 ======
 
-# *clarify* (development version)
+# *clarify* 0.2.4
 
 * When `by` is supplied to `sim_ame()` or `sim_adrf()`, the output now contains the attributes `"by_grid"`, a data frame of the subgroups with each variable keeping its original type, and `"by_id"`, which identifies the subgroup of each estimate. This makes it possible to identify the subgroups without parsing the names of the estimates (e.g., for use in *adrftools*).
 
 * The output of `sim_adrf()` now contains the attributes `"response"`, `"family"`, and `"type"`.
 
-* **In `sim_setx()`, a single prediction is now named by the values of the set predictors** (e.g., `"treat = 1"`) rather than `"1"`.
+* In `sim_setx()`, a single prediction is now named by the values of the set predictors (e.g., `"treat = 1"`) rather than `"1"`.
 
-* **Subsetting the output of `sim_setx()` with `[` now returns a plain `<clarify_est>` object unless all estimates are kept.** Previously, the subset kept the `<clarify_setx>` class with a reference grid that no longer matched the estimates, which made `plot()` fail after subsetting first differences.
+* Subsetting the output of `sim_setx()` with `[` now returns a plain `<clarify_est>` object unless all estimates are kept. Previously, the subset kept the `<clarify_setx>` class with a reference grid that no longer matched the estimates, which made `plot()` fail after subsetting first differences.
 
 * `sim_adrf()` is faster, by up to 10 times with `by`. Predictions are now made for several values of `at` at once and for all subgroups together; to limit memory use, at most `getOption("clarify.max_rows", 1e5)` rows are predicted at once. `sim_ame()` now uses the same limit; previously, it predicted all combinations of the values in `var` at once.
 
-* **The subgroups defined by `by` in `sim_ame()` and `sim_adrf()` are now ordered by the levels of each variable** (e.g., in the order of a factor's levels or a numeric variable's values). Previously, they were ordered alphabetically by their labels, so `"10"` came before `"2"`. Variables in `by` can no longer contain missing values.
+* The subgroups defined by `by` in `sim_ame()` and `sim_adrf()` are now ordered by the levels of each variable (e.g., in the order of a factor's levels or a numeric variable's values). Previously, they were ordered alphabetically by their labels, so `"10"` came before `"2"`. Variables in `by` can no longer contain missing values.
 
 * Fixed a bug in which the `"by"` attribute was missing from the output of `sim_ame()` and `sim_adrf()` after `misim()`. An error is now thrown when the subgroups defined by `by` differ across imputed datasets.
 
@@ -35,7 +35,7 @@ clarify News and Updates
 
 * Fixed a bug in `sim_ame()` and `sim_adrf()` after `misim()` in which `subset` could not refer to objects defined in the calling function.
 
-* **`NA` values among the simulated estimates are now treated conservatively in `summary()`, `confint()`, and `plot()`.** With `method = "quantile"`, the draws with `NA` values are treated as if they fell outside the confidence intervals, and each is counted as more extreme than the null value in computing p-values; when there are too many for this to be possible, the bounds are infinite. Previously, these draws were dropped, which could make the intervals too narrow because the draws that fail are usually extreme ones. With `method = "wald"`, `NA` or infinite values now yield an error. The warnings when `NA` values are produced now give the number of draws affected. See the new section on missing values in `?summary.clarify_est`.
+* `NA` values among the simulated estimates are now treated conservatively in `summary()`, `confint()`, and `plot()`. With `method = "quantile"`, the draws with `NA` values are treated as if they fell outside the confidence intervals, and each is counted as more extreme than the null value in computing p-values; when there are too many for this to be possible, the bounds are infinite. Previously, these draws were dropped, which could make the intervals too narrow because the draws that fail are usually extreme ones. With `method = "wald"`, `NA` or infinite values now yield an error. The warnings when `NA` values are produced now give the number of draws affected. See the new section on missing values in `?summary.clarify_est`.
 
 * Fixed a bug in `summary()` with `method = "quantile"` in which p-values could exceed 1 when many simulated estimates were equal to the null value.
 
@@ -53,7 +53,7 @@ clarify News and Updates
 
 * Fixed a bug in `summary()` with `simultaneous = TRUE` in which the simultaneous p-values were calibrated in the wrong direction, making them smaller than the pointwise p-values instead of larger, and in which requesting p-values with `method = "wald"` yielded an error.
 
-* Simultaneous confidence intervals and p-values are now computed using code from the [*simultaneous*](https://github.com/ngreifer/simultaneous) package, which is included in *clarify* until *simultaneous* is available on CRAN. The calibrated level for quantile intervals is now computed exactly rather than by a numerical search, and the critical value for Wald intervals is computed more precisely, so results may differ slightly from those of previous versions. Simulations that yield `NA` or infinite values no longer cause an error.
+* Simultaneous confidence intervals and p-values are now computed using code from the [*simultaneous*](https://ngreifer.github.io/simultaneous/) package, which is included in *clarify* until *simultaneous* is available on CRAN. The calibrated level for quantile intervals is now computed exactly rather than by a numerical search, and the critical value for Wald intervals is computed more precisely, so results may differ slightly from those of previous versions. Simulations that yield `NA` or infinite values no longer cause an error.
 
 # *clarify* 0.2.3
 

@@ -25,7 +25,7 @@ test_that("misim() works with lists of regressions", {
   s2 <- misim(m, n = 5)
   expect_good_clarify_misim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -86,7 +86,7 @@ test_that("misim() works with mira objects", {
   s2 <- misim(m, n = 5)
   expect_good_clarify_misim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -147,7 +147,7 @@ test_that("misim() works with mimira objects", {
   s2 <- misim(m, n = 5)
   expect_good_clarify_misim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)

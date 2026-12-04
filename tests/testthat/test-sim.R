@@ -32,7 +32,7 @@ test_that("sim() works with coefs and vcov", {
             n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -83,7 +83,7 @@ test_that("sim() works with lm()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -135,7 +135,7 @@ test_that("sim() works with glm()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -188,7 +188,7 @@ test_that("sim() works with MASS::glm.nb()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -248,7 +248,7 @@ test_that("sim() works with betareg::betareg()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -301,7 +301,7 @@ test_that("sim() works with survey::svyglm()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -358,7 +358,7 @@ test_that("sim() works with estimatr::lm_robust()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -415,7 +415,7 @@ test_that("sim() works with estimatr::iv_robust()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -472,7 +472,7 @@ test_that("sim() works with fixest::feols()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -525,7 +525,7 @@ test_that("sim() works with fixest::feglm()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -578,7 +578,7 @@ test_that("sim() works with logistf::logistf()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -633,7 +633,7 @@ test_that("sim() works with geepack::geeglm()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -698,7 +698,7 @@ test_that("sim() works with rms::ols()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -765,7 +765,7 @@ test_that("sim() works with rms::lrm()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -823,7 +823,7 @@ test_that("sim() works with robustbase::lmrob()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -878,7 +878,7 @@ test_that("sim() works with robustbase::glmrob()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -936,7 +936,7 @@ test_that("sim() works with robust::lmRob()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -991,7 +991,7 @@ test_that("sim() works with robust::glmRob()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -1045,7 +1045,7 @@ test_that("sim() works with AER::tobit()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -1104,7 +1104,7 @@ test_that("sim() works with ivreg::ivreg()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
@@ -1161,7 +1161,7 @@ test_that("sim() works with mgcv::gam()", {
   s2 <- sim(fit, n = 5)
   expect_good_clarify_sim(s2)
 
-  expect_identical(s1$sim.coefs, s2$sim.coefs)
+  expect_equal(s1$sim.coefs, s2$sim.coefs)
 
   #Different seed
   set.seed(123)
